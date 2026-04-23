@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================
+   Highlands-inspired design system for FoodWeb
+   ========================================================= */
+
+@layer base {
+  h1, h2, h3, h4 {
+    font-family: theme("fontFamily.sans");
+  }
+  ::selection {
+    background: rgba(204, 149, 84, 0.45);
+  }
+  body {
+    background: #ffffff;
+    color: #1B1B1B;
+  }
+}
+
+@layer components {
+  /* ----- Container ----- */
+  .hl-container { @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8; }
+  .hl-container-tight { @apply mx-auto w-full max-w-[1120px] px-4 sm:px-6; }
+
+  /* ----- Buttons ----- */
+  .hl-btn          { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition; }
+  .hl-btn-primary  { @apply hl-btn bg-highlands-red text-white shadow-hl hover:bg-highlands-red2 active:bg-highlands-red3; }
+  .hl-btn-ghost    { @apply hl-btn border border-highlands-brown/30 bg-white/60 text-highlands-ink hover:bg-white; }
+  .hl-btn-outline  { @apply hl-btn border border-highlands-red text-highlands-red hover:bg-highlands-red hover:text-white; }
+  .hl-btn-gold     { @apply hl-btn border border-highlands-gold text-highlands-gold2 hover:bg-highlands-gold hover:text-white; }
+  .hl-btn-sm       { @apply px-3 py-1.5 text-xs; }
+  .hl-btn-lg       { @apply px-6 py-3 text-base; }
+
+  /* ----- Cards / Inputs / Chips (Stores, Contact, etc.) ----- */
+  .hl-section-tight { @apply py-10 lg:py-14; }
+
+  .hl-card { @apply rounded-2xl bg-white/85 backdrop-blur shadow-sm ring-1 ring-black/5; }
+  .hl-card-hover { @apply transition hover:-translate-y-0.5 hover:shadow-hl; }
+
+  .hl-input {
+    @apply w-full rounded-full bg-white px-4 py-2.5 text-sm text-highlands-ink placeholder:text-highlands-ink/40
+      ring-1 ring-highlands-brown/20 transition;
+    @apply focus:outline-none focus:ring-2 focus:ring-highlands-gold/60 focus:ring-offset-2 focus:ring-offset-white;
+  }
+
+  .hl-chip {
+    @apply inline-flex items-center rounded-full px-3 py-2 text-xs font-semibold
+      bg-white text-highlands-brown ring-1 ring-highlands-brown/20 transition;
+    @apply hover:bg-highlands-cream hover:ring-highlands-brown/30;
+    @apply focus:outline-none focus:ring-2 focus:ring-highlands-gold/60 focus:ring-offset-2 focus:ring-offset-white;
+  }
+
+  .hl-chip-active { @apply bg-highlands-red text-white ring-highlands-red; }
+
+  .hl-badge { @apply inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm ring-1 ring-black/5; }
+
+  /* ----- Nav links ----- */
+  .hl-navlink {
+    @apply relative px-3 py-2 text-sm font-semibold uppercase tracking-wide text-highlands-ink transition;
+  }
+  .hl-navlink:hover { @apply text-highlands-red; }
+  .hl-navlink-active { @apply text-highlands-red; }
+
+  /* ----- Section / Title ----- */
+  .hl-section       { @apply py-14 lg:py-20; }
+  .hl-section-title { @apply mb-6 text-2xl font-bold tracking-tight text-highlands-ink; }
+
+  /* ----- Companion cards (Đồng Hành Cùng Highlands) ----- */
+  .itbbinfohh .thumb {
+    position: relative;
+  }
+
+  .itbbinfohh .thumb::before {
+    content: "";
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    z-index: 2;
+    width: 50px;
+    height: 15px;
+    background-image: url("./images/bbline.svg");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    pointer-events: none;
+    transition: all 0.3s linear;
+  }
+
+  .itbbinfohh .thumb:hover::before {
+    transform: translateX(4px);
+    opacity: 0.95;
+  }
+
+  /* PromoStrip cards (same corner bbline) */
+  .promo-strip .thumb::before {
+    content: "";
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    z-index: 2;
+    width: 50px;
+    height: 15px;
+    background-image: url("./images/bbline.svg");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    pointer-events: none;
+    transition: all 0.3s linear;
+  }
+
+  .promo-strip .thumb:hover::before {
+    transform: translateX(4px);
+    opacity: 0.95;
+  }
+}

@@ -1,0 +1,43 @@
+import React from "react";
+import { NavLink } from "react-router-dom";
+
+const BANNER_URL = "https://www.highlandscoffee.com.vn/vnt_upload/home/Website_bannerr.png";
+
+export default function MemberAppSection() {
+  return (
+    <section className="max-w-[1920px] mx-auto">
+      <div className="grid grid-cols-1 lg:grid-cols-2">
+        {/* Image side */}
+        <div className="bg-[#fffbf4]">
+          <img
+            src={BANNER_URL}
+            alt="App Thành Viên"
+            className="w-full h-full max-h-[520px] lg:max-h-[640px] object-cover"
+            loading="lazy"
+          />
+        </div>
+
+        {/* Content side */}
+        <div className="bg-[#fffbf4]">
+          <div className="hl-container py-12 lg:py-16 flex items-center h-full">
+            <div className="max-w-xl text-left">
+              <h2 className="text-2xl sm:text-3xl font-bold text-highlands-brown">
+                App Thành Viên FoodWebĐI
+              </h2>
+              <p className="mt-2 text-highlands-ink/75">
+                Đặt trước – Lấy ngay, không cần đợi.
+              </p>
+
+              <div className="mt-6">
+                <NavLink to="/register" className="hl-btn-outline">
+                  TẢI APP NGAY
+                </NavLink>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
