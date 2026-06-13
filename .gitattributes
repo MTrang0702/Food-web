@@ -1,0 +1,11 @@
+# Normalize line endings for text files
+* text=auto
+
+# Explicitly declare text file types
+*.js text
+*.jsx text
+*.css text
+*.json text
+*.md text
+*.html text
+*.svg text
