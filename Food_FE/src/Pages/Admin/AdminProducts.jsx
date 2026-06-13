@@ -1,3 +1,4 @@
+import { productImageUrl } from "../../Components/Common/imageUrl";
 import axiosInstance from "../../api/axiosConfig";
 import React, { useEffect, useState } from "react";
 import AddProduct from "../../Components/Product/AddProduct";
@@ -140,7 +141,7 @@ export default function AdminProducts() {
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm">
                 <img
-                  src={`${process.env.REACT_APP_API_URL || "http://localhost:3000"}/assets/${product.hinhanh}`}
+                  src={productImageUrl(product.hinhanh)}
                   alt={product.tensp}
                   className="h-10 w-10 object-cover rounded-full"
                 />

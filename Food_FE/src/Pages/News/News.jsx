@@ -1,3 +1,4 @@
+import { productImageUrl } from "../../Components/Common/imageUrl";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./News.css";
@@ -6,7 +7,7 @@ import { formatDate, formatTime } from "../../Components/Common/finance";
 import OptimizedImage from "../../Components/Common/OptimizedImage";
 export default function News() {
   const [Data, setData] = useState([]);
-  const [Error, setError] = useState();
+  const [, setError] = useState();
   const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(6);
   const moreInfo = () => {
@@ -39,7 +40,7 @@ export default function News() {
           <div className="w-full">
             <div className="box w-full">
               <div className="mid-title mb-5 w-auto relative">
-                <h1 className="text-[45px] leading-[55px] font-bold text-left text-[#53382c]">
+                <h1 className="text-[45px] leading-[55px] font-bold text-left text-[#5d4037]">
                   TIN TỨC
                 </h1>
               </div>
@@ -54,7 +55,7 @@ export default function News() {
                           ) : (
                             <Link to={`/news/${item.idTintuc}`} className="absolute inset-0 block transition">
                               <OptimizedImage
-                                src={`${process.env.REACT_APP_API_URL || "http://localhost:3000"}/assets/${item.hinhanh}`}
+                                src={productImageUrl(item.hinhanh)}
                                 alt={item?.name || ""}
                                 className="absolute top-0 left-0 w-full h-full object-cover transition"
                                 loading="lazy"
@@ -67,7 +68,7 @@ export default function News() {
                             {loading ? (
                               <span className="block h-4 w-4/5 bg-highlands-tan/60 rounded animate-pulse" />
                             ) : (
-                              <Link to={`/news/${item.idTintuc}`} className="block text-sm h-44px overflow-hidden hover:text-[#b22830] transition">
+                              <Link to={`/news/${item.idTintuc}`} className="block text-sm h-44px overflow-hidden hover:text-[#d81b60] transition">
                                 {item.name}
                               </Link>
                             )}
@@ -89,7 +90,7 @@ export default function News() {
                   ))}
                   {!loading && visibleCount < Data.length && (
                     <div
-                      className="mt-[22px] flex items-center justify-center hover:text-white hover:border-[#b22830] hover:bg-[#b22830]  text-[12px] leading-5 border-[1px] border-solid border-[#cc9554] py-[7px] px-[70px] rounded-[5px] text-[#cc9554] uppercase transition"
+                      className="mt-[22px] flex items-center justify-center hover:text-white hover:border-[#d81b60] hover:bg-[#d81b60]  text-[12px] leading-5 border-[1px] border-solid border-[#d68c5c] py-[7px] px-[70px] rounded-[5px] text-[#d68c5c] uppercase transition"
                       onClick={moreInfo}
                     >
                       <p className="text-base font-normal  text-more">
@@ -100,7 +101,7 @@ export default function News() {
 
                   {!loading && visibleCount >= Data.length && (
                     <div
-                      className="mt-[22px] flex items-center justify-center hover:text-white hover:border-[#b22830] hover:bg-[#b22830]  text-[12px] leading-5 border-[1px] border-solid border-[#cc9554] py-[7px] px-[70px] rounded-[5px] text-[#cc9554] uppercase transition"
+                      className="mt-[22px] flex items-center justify-center hover:text-white hover:border-[#d81b60] hover:bg-[#d81b60]  text-[12px] leading-5 border-[1px] border-solid border-[#d68c5c] py-[7px] px-[70px] rounded-[5px] text-[#d68c5c] uppercase transition"
                       onClick={lessInfo}
                     >
                       <p className="text-base font-normal  text-more">

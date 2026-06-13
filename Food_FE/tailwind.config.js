@@ -4,17 +4,22 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // Giữ nguyên tên key "highlands" để không phải sửa class trong components,
+        // nhưng giá trị đã đổi sang bảng màu đồ ngọt (hồng dâu / kem / chocolate / caramel).
         highlands: {
-          red:    "#8B1E1E",
-          red2:   "#A32626",
-          red3:   "#6E1515",
-          cream:  "#F7F1E6",
-          ink:    "#1B1B1B",
-          brown:  "#53382C",
-          brown2: "#3E2A1E",
-          gold:   "#CC9554",
-          gold2:  "#B8823F",
-          tan:    "#E9D8B8",
+          red:    "#C2185B", // hồng dâu đậm (màu chủ đạo)
+          red2:   "#D81B60", // hồng dâu tươi (hover/CTA)
+          red3:   "#9C1349", // hồng dâu trầm
+          cream:  "#FFF5F0", // kem hồng nhạt (nền)
+          ink:    "#2B1B22", // chữ chính
+          brown:  "#5D4037", // chocolate
+          brown2: "#4E342E", // chocolate đậm
+          gold:   "#E8A87C", // caramel sáng
+          gold2:  "#D68C5C", // caramel đậm
+          tan:    "#FAD4E0", // hồng pastel
+          // Màu gốc Highlands — chỉ dùng cho thanh header trên cùng
+          header:     "#8B1E1E", // đỏ Highlands gốc
+          headerGold: "#CC9554", // vàng gold gốc (accent active)
         },
       },
       fontFamily: {
@@ -22,7 +27,7 @@ module.exports = {
         display: ["Playfair Display", "Inter", "system-ui", "Segoe UI", "Roboto", "sans-serif"],
       },
       boxShadow: {
-        hl: "0 10px 25px rgba(83, 56, 44, 0.12)",
+        hl: "0 10px 25px rgba(194, 24, 91, 0.12)",
       },
     },
   },

@@ -2,7 +2,7 @@ import axiosInstance from "../../api/axiosConfig";
 import React, { useEffect, useState } from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import { Fragment } from "react";
-import { formatDate, formatTime } from "../../Components/Common/finance";
+import { formatDate } from "../../Components/Common/finance";
 
 export default function Profile() {
   const [dataprofile, setdataprofile] = useState();
@@ -82,7 +82,7 @@ export default function Profile() {
     try {
       const Name = localStorage.getItem("Name");
 
-      const response = await axiosInstance.post("/updateProfile", {
+      await axiosInstance.post("/updateProfile", {
         formData,
         Name,
       });

@@ -34,7 +34,7 @@ export default function News() {
           <div className="w-full">
             <div className="box w-full">
               <div className="mid-title mb-5 w-auto relative">
-                <h1 className="text-[45px] leading-[55px] font-bold text-left text-[#53382c]">
+                <h1 className="text-[45px] leading-[55px] font-bold text-left text-[#5d4037]">
                   TIN TỨC
                 </h1>
               </div>
@@ -72,7 +72,7 @@ export default function News() {
                   ))}
                   {visibleCount < Data.length && (
                     <div
-                      className="mt-[22px] flex items-center justify-center hover:text-white hover:border-[#b22830] hover:bg-[#b22830]  text-[12px] leading-5 border-[1px] border-solid border-[#cc9554] py-[7px] px-[70px] rounded-[5px] text-[#cc9554] uppercase transition"
+                      className="mt-[22px] flex items-center justify-center hover:text-white hover:border-[#d81b60] hover:bg-[#d81b60]  text-[12px] leading-5 border-[1px] border-solid border-[#d68c5c] py-[7px] px-[70px] rounded-[5px] text-[#d68c5c] uppercase transition"
                       onClick={moreInfo}
                     >
                       <p className="text-base font-normal  text-more">
@@ -83,7 +83,7 @@ export default function News() {
 
                   {visibleCount >= Data.length && (
                     <div
-                      className="mt-[22px] flex items-center justify-center hover:text-white hover:border-[#b22830] hover:bg-[#b22830]  text-[12px] leading-5 border-[1px] border-solid border-[#cc9554] py-[7px] px-[70px] rounded-[5px] text-[#cc9554] uppercase transition"
+                      className="mt-[22px] flex items-center justify-center hover:text-white hover:border-[#d81b60] hover:bg-[#d81b60]  text-[12px] leading-5 border-[1px] border-solid border-[#d68c5c] py-[7px] px-[70px] rounded-[5px] text-[#d68c5c] uppercase transition"
                       onClick={lessInfo}
                     >
                       <p className="text-base font-normal  text-more">

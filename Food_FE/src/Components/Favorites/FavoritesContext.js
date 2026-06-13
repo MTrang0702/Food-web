@@ -1,8 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import axiosInstance from "../../api/axiosConfig";
 
 /**
- * Favorites (Yêu thích) - lưu trong localStorage, không cần backend.
- * Bổ sung chức năng: người dùng đánh dấu món yêu thích ngay từ home/list.
+ * Favorites (Yêu thích):
+ * - Đã đăng nhập  → đồng bộ với backend (bảng Favorites theo từng user)
+ * - Chưa đăng nhập → lưu localStorage như cũ
  */
 const FavoritesContext = createContext(null);
 
@@ -14,34 +16,82 @@ export const FavoritesProvider = ({ children }) => {
       return [];
     }
   });
+  const token = localStorage.getItem("token");
 
+  // Khi đã đăng nhập: tải danh sách yêu thích từ server
   useEffect(() => {
-    localStorage.setItem("favorites", JSON.stringify(items));
-  }, [items]);
+    if (!token) return;
+    axiosInstance
+      .get("/favorites")
+      .then((res) => setItems(res.data))
+      .catch(() => {
+        /* token hết hạn → giữ bản local */
+      });
+  }, [token]);
+
+  // Chưa đăng nhập: vẫn lưu local để không mất khi reload
+  useEffect(() => {
+    if (!token) localStorage.setItem("favorites", JSON.stringify(items));
+  }, [items, token]);
 
   const isFavorite = (id) => items.some((x) => x.idsp === id);
 
   const toggleFavorite = (product) => {
+    const exist = isFavorite(product.idsp);
+
+    // Cập nhật UI ngay (optimistic), gọi API sau
     setItems((prev) => {
-      const exist = prev.some((x) => x.idsp === product.idsp);
       if (exist) return prev.filter((x) => x.idsp !== product.idsp);
-      return [...prev, {
-        idsp: product.idsp,
-        tensp: product.tensp,
-        hinhanh: product.hinhanh,
-        giaban: product.giaban,
-        type_name: product.type_name,
-      }];
+      return [
+        ...prev,
+        {
+          idsp: product.idsp,
+          tensp: product.tensp,
+          hinhanh: product.hinhanh,
+          giaban: product.giaban,
+          type_name: product.type_name,
+          soluong: product.soluong,
+        },
+      ];
     });
+
+    if (token) {
+      const req = exist
+        ? axiosInstance.delete(`/favorites/${product.idsp}`)
+        : axiosInstance.post(`/favorites/${product.idsp}`);
+      req.catch((err) => console.error("Lỗi đồng bộ yêu thích:", err));
+    }
   };
 
-  const removeFavorite = (id) =>
+  const removeFavorite = (id) => {
     setItems((prev) => prev.filter((x) => x.idsp !== id));
-  const clearFavorites = () => setItems([]);
+    if (token) {
+      axiosInstance
+        .delete(`/favorites/${id}`)
+        .catch((err) => console.error("Lỗi đồng bộ yêu thích:", err));
+    }
+  };
+
+  const clearFavorites = () => {
+    const ids = items.map((x) => x.idsp);
+    setItems([]);
+    if (token) {
+      ids.forEach((id) =>
+        axiosInstance.delete(`/favorites/${id}`).catch(() => {})
+      );
+    }
+  };
 
   return (
     <FavoritesContext.Provider
-      value={{ items, count: items.length, isFavorite, toggleFavorite, removeFavorite, clearFavorites }}
+      value={{
+        items,
+        count: items.length,
+        isFavorite,
+        toggleFavorite,
+        removeFavorite,
+        clearFavorites,
+      }}
     >
       {children}
     </FavoritesContext.Provider>

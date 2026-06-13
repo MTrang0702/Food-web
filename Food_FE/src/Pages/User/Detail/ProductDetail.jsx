@@ -51,7 +51,7 @@ const ProductDetail = () => {
       <div className="news-wrapper px-[15px] max-w-[1200px] mx-auto">
         <div className="w-full">
           <div className="mid-title mb-5 w-auto relative">
-            <h1 className="text-[45px] leading-[55px] font-bold text-left text-[#53382c]">
+            <h1 className="text-[45px] leading-[55px] font-bold text-left text-[#5d4037]">
               SẢN PHẨM CHI TIẾT
             </h1>
           </div>

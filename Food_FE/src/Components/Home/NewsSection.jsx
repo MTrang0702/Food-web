@@ -1,3 +1,4 @@
+import { productImageUrl } from "../../Components/Common/imageUrl";
 import React, { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import axiosInstance from "../../api/axiosConfig";
@@ -48,7 +49,7 @@ export default function NewsSection() {
             <NavLink to={`/news/${big?.idTintuc}`} className="group hl-card overflow-hidden block hl-card-hover">
               <div className="relative pt-[56%] overflow-hidden">
                 <OptimizedImage
-                  src={`${API_URL}/assets/${big?.hinhanh || ""}`}
+                  src={productImageUrl(big?.hinhanh || "")}
                   alt={big?.name || "Tin tức"}
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"
                   loading="lazy"
@@ -86,7 +87,7 @@ export default function NewsSection() {
                   >
                     <div className="w-[40%] shrink-0 relative pt-[30%]">
                       <OptimizedImage
-                        src={`${API_URL}/assets/${item.hinhanh}`}
+                        src={productImageUrl(item.hinhanh)}
                         alt={item.name}
                         className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"
                         loading="lazy"

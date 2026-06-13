@@ -1,3 +1,4 @@
+import { productImageUrl } from "../../../Components/Common/imageUrl";
 import axiosInstance from "../../../api/axiosConfig";
 import React, { useState, useEffect } from "react";
 import { formatDate } from "../../../Components/Common/finance";
@@ -177,7 +178,7 @@ export default function AdminNews() {
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap text-sm text-gray-900">
                   <img
-                    src={`${process.env.REACT_APP_API_URL || "http://localhost:3000"}/assets/${item.hinhanh}`}
+                    src={productImageUrl(item.hinhanh)}
                     alt={item.name}
                     className="h-12  object-cover "
                   />

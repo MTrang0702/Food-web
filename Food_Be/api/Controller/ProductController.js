@@ -35,11 +35,13 @@ module.exports = {
         const role = user.role;
 
         const token = jwt.sign(
-          { idnguoidung: user.idnguoidung },
+          { idnguoidung: user.idnguoidung, role: user.role, ten: user.ten },
           process.env.JWT_SECRET || "your_jwt_secret",
           { expiresIn: "1h" }
         );
-        res.status(200).json({ token, Name, role });
+        res
+          .status(200)
+          .json({ token, Name, role, idnguoidung: user.idnguoidung });
       }
     );
   },
@@ -105,8 +107,8 @@ module.exports = {
 
   getDetailProduct: (req, res) => {
     const { idsp } = req.query;
-    const query = `SELECT * FROM SanPhamChiTiet Where idsp = ${idsp}`;
-    db.query(query, (err, results) => {
+    const query = "SELECT * FROM SanPhamChiTiet WHERE idsp = ?";
+    db.query(query, [idsp], (err, results) => {
       if (err) {
         console.error("Lỗi truy vấn:", err);
         res.status(500).json({ error: "Lỗi truy vấn cơ sở dữ liệu" });
@@ -142,8 +144,8 @@ module.exports = {
 
   getProfile: (req, res) => {
     const { Name } = req.query;
-    const query = `SELECT * FROM FoodStore.User WHERE ten = ${Name}`;
-    db.query(query, (err, results) => {
+    const query = "SELECT * FROM User WHERE ten = ?";
+    db.query(query, [Name], (err, results) => {
       if (err) {
         console.error("Lỗi truy vấn:", err);
         res.status(500).json({ error: "Lỗi truy vấn cơ sở dữ liệu" });
@@ -238,10 +240,10 @@ module.exports = {
             const orderIds = orders.map((order) => order.iddonhang);
 
             if (orderIds.length > 0) {
-              db.execute(
-                `SELECT * FROM DonHangChiTiet WHERE iddonhang IN (${orderIds.join(
-                  ","
-                )})`,
+              const placeholders = orderIds.map(() => "?").join(",");
+              db.query(
+                `SELECT * FROM DonHangChiTiet WHERE iddonhang IN (${placeholders})`,
+                orderIds,
                 (err, orderDetails) => {
                   if (err) {
                     console.error("Error fetching order details:", err);

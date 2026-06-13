@@ -1,10 +1,9 @@
+import { productImageUrl } from "../../Components/Common/imageUrl";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import axiosInstance from "../../api/axiosConfig";
 import { formatDate, formatTime } from "../../Components/Common/finance";
 import OptimizedImage from "../../Components/Common/OptimizedImage";
-
-const API_URL = process.env.REACT_APP_API_URL || "http://localhost:3000";
 
 export default function NewsDetail() {
   const { id } = useParams();
@@ -49,7 +48,7 @@ export default function NewsDetail() {
 
   const heroSrc = useMemo(() => {
     if (!item?.hinhanh) return "";
-    return `${API_URL}/assets/${item.hinhanh}`;
+    return productImageUrl(item.hinhanh);
   }, [item]);
 
   return (

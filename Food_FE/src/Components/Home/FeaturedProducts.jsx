@@ -1,3 +1,4 @@
+import { productImageUrl } from "../../Components/Common/imageUrl";
 import React, { useEffect, useState } from "react";
 import { useNavigate, NavLink } from "react-router-dom";
 import axiosInstance from "../../api/axiosConfig";
@@ -71,7 +72,7 @@ export default function FeaturedProducts() {
                   onClick={() => navigate("/list-products/detail", { state: { product: p } })}
                 >
                   <img
-                    src={`${API_URL}/assets/${p.hinhanh}`}
+                    src={productImageUrl(p.hinhanh)}
                     alt={p.tensp}
                     className="hl-product-img h-full w-full"
                     onError={(e) => { e.currentTarget.src = "/highlandWhiteLogo.png"; }}

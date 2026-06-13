@@ -75,7 +75,7 @@ module.exports = {
         const role = user.role;
 
         const token = jwt.sign(
-          { idnguoidung: user.idnguoidung },
+          { idnguoidung: user.idnguoidung, role: user.role, ten: user.ten },
           process.env.JWT_SECRET || "your_jwt_secret",
           { expiresIn: "1h" }
         );
@@ -242,19 +242,43 @@ LEFT JOIN type tp ON sp.idType = tp.idType;
     query1 += " WHERE idsp = ?";
     params1.push(idsp);
 
-    db.query(query1, params1)
-      .then(() => {
-        const query2 =
-          "UPDATE SanPhamChiTiet SET motasanpham = ?, thuonghieu = ? WHERE idsp = ?";
-        return db.query(query2, [motasanpham, thuonghieu, idsp]);
-      })
-      .then(() => {
-        res.status(200).json({ message: "Product updated successfully" });
-      })
-      .catch((error) => {
-        console.error("Error updating product:", error);
-        res.status(500).json({ error: "Error updating product" });
+    // Dùng callback API của mysql2 (db = createConnection, không phải promise wrapper)
+    db.query(query1, params1, (err1) => {
+      if (err1) {
+        console.error("Error updating product:", err1);
+        return res.status(500).json({ error: "Error updating product" });
+      }
+
+      const query2 =
+        "UPDATE SanPhamChiTiet SET motasanpham = ?, thuonghieu = ? WHERE idsp = ?";
+      db.query(query2, [motasanpham, thuonghieu, idsp], (err2, result2) => {
+        if (err2) {
+          console.error("Error updating product detail:", err2);
+          return res.status(500).json({ error: "Error updating product" });
+        }
+
+        // Nếu sản phẩm chưa có dòng chi tiết thì thêm mới
+        if (result2.affectedRows === 0) {
+          db.query(
+            "INSERT INTO SanPhamChiTiet (idsp, motasanpham, thuonghieu) VALUES (?, ?, ?)",
+            [idsp, motasanpham, thuonghieu],
+            (err3) => {
+              if (err3) {
+                console.error("Error inserting product detail:", err3);
+                return res
+                  .status(500)
+                  .json({ error: "Error updating product" });
+              }
+              res
+                .status(200)
+                .json({ message: "Product updated successfully" });
+            }
+          );
+        } else {
+          res.status(200).json({ message: "Product updated successfully" });
+        }
       });
+    });
   },
   deleteProduct: (req, res) => {
     const { idsp } = req.params;

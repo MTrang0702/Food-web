@@ -137,7 +137,7 @@ export default function LandingPage() {
                     placeholder="Nhập email của bạn để nhận thông tin"
                   />
 
-                  <button className="bg-[#53382c] w-32 h-9 bg-brown text-white uppercase border-none transition text-[14px] leading-[22px] duration-300 ease-linear">
+                  <button className="bg-[#5d4037] w-32 h-9 bg-brown text-white uppercase border-none transition text-[14px] leading-[22px] duration-300 ease-linear">
                     GỬI
                   </button>
                 </form>

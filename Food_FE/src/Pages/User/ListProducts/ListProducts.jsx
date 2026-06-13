@@ -82,7 +82,7 @@ const ListProduct = () => {
         <div className="w-full">
           <div className="box w-full">
             <div className="mid-title mb-5 w-auto relative">
-              <h1 className="text-[45px] leading-[55px] font-bold text-left text-[#53382c]">
+              <h1 className="text-[45px] leading-[55px] font-bold text-left text-[#5d4037]">
                 SẢN PHẨM
               </h1>
             </div>
@@ -118,7 +118,7 @@ const ListProduct = () => {
                       </a>
                     </h3>
                   </div>
-                  <div className="price text-base text-[#b22830] px-3 font-bold mb-2">
+                  <div className="price text-base text-[#d81b60] px-3 font-bold mb-2">
                     <span>{formatCurrencyVND(product.giaban)}</span>
                   </div>
                   <div className="action flex items-center gap-2 px-3 w-full pb-4">
@@ -128,13 +128,13 @@ const ListProduct = () => {
                       <>
                         <button
                           onClick={() => onClickDetail(product)}
-                          className="whitespace-nowrap flex-1 hover:text-white hover:border-[#b22830] hover:bg-[#b22830] inline-block text-[12px] leading-5 border-[1px] border-solid border-[#cc9554] py-2 px-3 rounded-[5px] text-[#cc9554] uppercase transition"
+                          className="whitespace-nowrap flex-1 hover:text-white hover:border-[#d81b60] hover:bg-[#d81b60] inline-block text-[12px] leading-5 border-[1px] border-solid border-[#d68c5c] py-2 px-3 rounded-[5px] text-[#d68c5c] uppercase transition"
                         >
                           Chi tiết
                         </button>
                         <button
                           onClick={() => onBuynow(product)}
-                          className="whitespace-nowrap flex-1 hover:text-white hover:border-[#b22830] hover:bg-[#b22830] inline-block text-[12px] leading-5 border-[1px] border-solid border-[#cc9554] py-2 px-3 rounded-[5px] text-[#cc9554] uppercase transition"
+                          className="whitespace-nowrap flex-1 hover:text-white hover:border-[#d81b60] hover:bg-[#d81b60] inline-block text-[12px] leading-5 border-[1px] border-solid border-[#d68c5c] py-2 px-3 rounded-[5px] text-[#d68c5c] uppercase transition"
                         >
                           Mua ngay
                         </button>
@@ -220,7 +220,7 @@ export default ListProduct;
                       placeholder="Filter by type"
                       value={filterType}
                       onChange={handleFilterTypeChange}
-                      className="p-2 border rounded mb-4 w-full border-[#cc9554]"
+                      className="p-2 border rounded mb-4 w-full border-[#d68c5c]"
                     />
                   )}
                   {selectedFilter === "title" && (
@@ -229,7 +229,7 @@ export default ListProduct;
                       placeholder="Filter by title"
                       value={filterTitle}
                       onChange={handleFilterTitleChange}
-                      className="p-2 border rounded mb-4 w-full border-[#cc9554]"
+                      className="p-2 border rounded mb-4 w-full border-[#d68c5c]"
                     />
                   )}
                   {selectedFilter === "price" && (
@@ -239,14 +239,14 @@ export default ListProduct;
                         type="number"
                         value={minPrice}
                         onChange={handleMinPriceChange}
-                        className="p-2 border rounded mb-4 w-full border-[#cc9554]"
+                        className="p-2 border rounded mb-4 w-full border-[#d68c5c]"
                       />
                       <label>Max Price: </label>
                       <input
                         type="number"
                         value={maxPrice}
                         onChange={handleMaxPriceChange}
-                        className="p-2 border rounded mb-4 w-full border-[#cc9554]"
+                        className="p-2 border rounded mb-4 w-full border-[#d68c5c]"
                       />
                     </div>
                   )}

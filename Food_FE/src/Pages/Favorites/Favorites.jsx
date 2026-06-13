@@ -1,10 +1,9 @@
+import { productImageUrl } from "../../Components/Common/imageUrl";
 import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useFavorites } from "../../Components/Favorites/FavoritesContext";
 import { useCart } from "../../Context/CartContext";
 import { useAuth } from "../../Context/AuthContext";
-
-const API_URL = process.env.REACT_APP_API_URL || "http://localhost:3000";
 
 export default function Favorites() {
   const { items, removeFavorite, clearFavorites } = useFavorites();
@@ -68,7 +67,7 @@ export default function Favorites() {
                   <div className="relative overflow-hidden">
                     <NavLink to="/list-products">
                       <img
-                        src={`${API_URL}/assets/${item.hinhanh}`}
+                        src={productImageUrl(item.hinhanh)}
                         alt={item.name}
                         className="w-full h-44 object-cover group-hover:scale-105 transition duration-500"
                       />

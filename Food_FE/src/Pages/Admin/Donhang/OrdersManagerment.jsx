@@ -1,3 +1,4 @@
+import { productImageUrl } from "../../../Components/Common/imageUrl";
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../../../api/axiosConfig";
 import { useNavigate } from "react-router-dom";
@@ -224,7 +225,7 @@ export default function OrdersManagement() {
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                               <img
-                                src={`${process.env.REACT_APP_API_URL || "http://localhost:3000"}/assets/${item.hinhanh}`}
+                                src={productImageUrl(item.hinhanh)}
                                 alt={item.tensanpham}
                                 className="w-16 h-16 object-cover"
                               />

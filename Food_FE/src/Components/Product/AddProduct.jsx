@@ -47,16 +47,18 @@ export default function AddProduct({ close }) {
     formData.append("hinhanh", product.hinhanh);
 
     try {
-      axiosInstance.post("/Product", formData);
+      await axiosInstance.post("/Product", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      alert("Thêm sản phẩm thành công");
       close();
-      alert("Product added successfully");
     } catch (error) {
-      console.log("Error adding product");
-      close();
+      console.error("Lỗi khi thêm sản phẩm:", error);
+      alert(
+        error.response?.data?.error ||
+          "Thêm sản phẩm thất bại. Vui lòng kiểm tra lại."
+      );
     }
-  };
-  const closeform = () => {
-    close();
   };
   return (
     <div className="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-gray-800 bg-opacity-50">

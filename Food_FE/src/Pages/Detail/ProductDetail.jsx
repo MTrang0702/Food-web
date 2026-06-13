@@ -1,16 +1,36 @@
 import axiosInstance from "../../api/axiosConfig";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useCart } from "../../Context/CartContext";
-
+import { useFavorites } from "../../Components/Favorites/FavoritesContext";
+import { productImageUrl } from "../../Components/Common/imageUrl";
 import { formatCurrencyVND } from "../../Components/Common/finance";
+import ProductComments from "../../Components/Product/ProductComments";
+
+const SIZES = [
+  { label: "S", extra: 0 },
+  { label: "M", extra: 6000 },
+  { label: "L", extra: 10000 },
+];
+
+const TOPPINGS = [
+  { name: "Trân châu đường đen", price: 8000 },
+  { name: "Thạch trái cây", price: 6000 },
+  { name: "Kem cheese", price: 10000 },
+  { name: "Sốt caramel", price: 5000 },
+  { name: "Kem tươi", price: 7000 },
+];
+
 const ProductDetail = () => {
   const [DetailProduct, setDetail] = useState();
-  const [Error, setError] = useState();
   const [quantity, setQuantity] = useState(1);
+  const [size, setSize] = useState("S");
+  const [selectedToppings, setSelectedToppings] = useState([]);
+  const [note, setNote] = useState("");
+  const [added, setAdded] = useState(false);
   const location = useLocation();
-  const [cart, setCart] = useState([]);
   const { addDetailToCart } = useCart();
+  const { isFavorite, toggleFavorite } = useFavorites();
 
   const { product } = location.state;
 
@@ -22,150 +42,199 @@ const ProductDetail = () => {
         });
         setDetail(response.data[0]);
       } catch (err) {
-        setError(err);
+        console.error("Lỗi tải chi tiết sản phẩm:", err);
       }
     };
-
     fetchData();
-
-    return () => {};
   }, [product.idsp]);
+
   const newdata = { ...product, ...DetailProduct };
 
+  const extraPrice = useMemo(() => {
+    const sizeExtra = SIZES.find((s) => s.label === size)?.extra || 0;
+    const toppingExtra = TOPPINGS.filter((t) =>
+      selectedToppings.includes(t.name)
+    ).reduce((sum, t) => sum + t.price, 0);
+    return sizeExtra + toppingExtra;
+  }, [size, selectedToppings]);
+
+  const unitPrice = Number(newdata.giaban) + extraPrice;
+
   const increment = () => {
-    if (quantity < newdata.soluong)
-      setQuantity((prevQuantity) => prevQuantity + 1);
+    if (quantity < newdata.soluong) setQuantity((prev) => prev + 1);
   };
-
   const decrement = () => {
-    if (quantity > 1) {
-      setQuantity((prevQuantity) => prevQuantity - 1);
-    }
+    if (quantity > 1) setQuantity((prev) => prev - 1);
   };
 
-  const addToCart = (product, quantity) => {
-    addDetailToCart(product, quantity);
+  const toggleTopping = (name) =>
+    setSelectedToppings((prev) =>
+      prev.includes(name) ? prev.filter((t) => t !== name) : [...prev, name]
+    );
+
+  const addToCart = () => {
+    addDetailToCart(product, quantity, {
+      size,
+      toppings: selectedToppings,
+      extraPrice,
+      note,
+    });
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2000);
   };
+
   return (
     <div className="list-product py-11">
       <div className="news-wrapper px-[15px] max-w-[1200px] mx-auto">
         <div className="w-full">
           <div className="mid-title mb-5 w-auto relative">
-            <h1 className="text-[45px] leading-[55px] font-bold text-left text-[#53382c]">
+            <h1 className="text-[45px] leading-[55px] font-bold text-left text-[#5d4037]">
               SẢN PHẨM CHI TIẾT
             </h1>
           </div>
-          <section className="text-gray-700 body-font overflow-hidden bg-white">
-            <div className="nav-link py-3 text-blue-400 text-sm flex gap-1">
-              <NavLink to="/list-products">{""}List product</NavLink>
+          <section className="text-gray-700 body-font overflow-hidden bg-white rounded-xl">
+            <div className="nav-link py-3 px-4 text-highlands-red text-sm flex gap-1">
+              <NavLink to="/list-products">Thực đơn</NavLink>
               <p className="text-black">\ {newdata.tensp}</p>
             </div>
-            <div className="container py-5 py-24 mx-auto">
-              <div className=" mx-auto flex flex-wrap">
+            <div className="container py-5 mx-auto px-4">
+              <div className="mx-auto flex flex-wrap">
                 <img
-                  alt="ecommerce"
-                  className="lg:w-1/2 w-full object-cover object-center rounded border border-gray-200"
-                  src={`${process.env.REACT_APP_API_URL || "http://localhost:3000"}/assets/${newdata.hinhanh}`}
+                  alt={newdata.tensp}
+                  className="lg:w-1/2 w-full object-contain object-center rounded border border-gray-200 max-h-[480px] bg-white"
+                  src={productImageUrl(newdata.hinhanh)}
                 />
                 <div className="lg:w-1/2 w-full lg:pl-10 lg:py-6 mt-6 lg:mt-0">
                   <h2 className="text-sm title-font text-gray-500 tracking-widest">
                     {newdata.thuonghieu}
                   </h2>
 
-                  <div className="flex mb-4">
-                    <h1 className="text-gray-900 text-3xl title-font font-medium mb-1">
+                  <div className="flex items-center mb-4 gap-3">
+                    <h1 className="text-gray-900 text-3xl title-font font-medium">
                       {newdata.tensp}
                     </h1>
-                    <span className="flex ml-3 pl-3 py-2 border-l-2 border-gray-200">
-                      <a className="text-gray-500">
-                        <svg
-                          fill="currentColor"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          className="w-5 h-5"
-                          viewBox="0 0 24 24"
-                        >
-                          <path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z" />
-                        </svg>
-                      </a>
-                      <a className="ml-2 text-gray-500">
-                        <svg
-                          fill="currentColor"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          className="w-5 h-5"
-                          viewBox="0 0 24 24"
-                        >
-                          <path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z" />
-                        </svg>
-                      </a>
-                      <a className="ml-2 text-gray-500">
-                        <svg
-                          fill="currentColor"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          className="w-5 h-5"
-                          viewBox="0 0 24 24"
-                        >
-                          <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />
-                        </svg>
-                      </a>
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleFavorite(product)}
+                      aria-label="Yêu thích"
+                      className={`h-10 w-10 rounded-full grid place-items-center border transition text-xl ${
+                        isFavorite(product.idsp)
+                          ? "text-highlands-red border-highlands-red"
+                          : "text-gray-400 border-gray-300 hover:text-highlands-red"
+                      }`}
+                    >
+                      {isFavorite(product.idsp) ? "♥" : "♡"}
+                    </button>
                   </div>
+
                   <p className="leading-relaxed">
-                    {/* {newdata.motasanpham} */}
-                    Đồ ăn là hành trình khám phá vị giác và nghệ thuật ẩm thực.
-                    Hình ảnh món trứng chiên vàng ươm, vị béo ngậy của lòng đỏ
-                    và vỏ trắng, hòa quyện với mùi thơm của bánh mì nướng tỏi
-                    phức hợp. Nồng nàn hương vị Phở bò Việt Nam, nước dùng từ
-                    xương nấu chín kỹ cùng thơm lừng gia vị. Bánh cuốn mỏng dai
-                    với nhân thịt heo và hành phi giòn rụm. Và bánh tráng trộn
-                    Sài Gòn, hòa quyện vị cay, ngọt, chua, tái hiện hương vị đậm
-                    đà của văn hóa ẩm thực Việt Nam. Những món ăn là sự hài hòa
-                    giữa đơn giản và tinh tế, mở ra thế giới đa dạng của ẩm thực
-                    với mỗi người.
+                    {newdata.motasanpham ||
+                      "Món ngọt được chuẩn bị tươi mỗi ngày từ nguyên liệu chọn lọc."}
                   </p>
-                  <div className="flex mt-6 items-center pb-5 border-b-2 border-gray-200 mb-5">
-                    <div className="flex ml-6 items-center">
-                      <span className="mr-3">Số lượng</span>
-                      <div className="relative px-4">
-                        <div className="quantity-control flex items-center">
-                          <button
-                            className="quantity-button rounded-l-md bg-gray-200 hover:bg-gray-300 px-3 py-1"
-                            onClick={decrement}
-                          >
-                            -
-                          </button>
-                          <span className="quantity-value px-3">
-                            {quantity}
-                          </span>
-                          <button
-                            className="quantity-button rounded-r-md bg-gray-200 hover:bg-gray-300 px-3 py-1"
-                            onClick={increment}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                      <span className="">
-                        {newdata.soluong} sản phẩm có sẵn
-                      </span>
+
+                  {/* Chọn size */}
+                  <div className="mt-6">
+                    <span className="font-semibold text-sm">Chọn size</span>
+                    <div className="flex gap-2 mt-2">
+                      {SIZES.map((s) => (
+                        <button
+                          key={s.label}
+                          type="button"
+                          onClick={() => setSize(s.label)}
+                          className={`px-4 py-2 rounded-lg border text-sm font-bold transition ${
+                            size === s.label
+                              ? "bg-highlands-red text-white border-highlands-red"
+                              : "bg-white border-gray-300 hover:border-highlands-red"
+                          }`}
+                        >
+                          {s.label}
+                          {s.extra > 0 && (
+                            <span className="block text-[10px] font-normal">
+                              +{(s.extra / 1000).toFixed(0)}k
+                            </span>
+                          )}
+                        </button>
+                      ))}
                     </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="title-font font-medium text-2xl text-gray-900">
-                      {formatCurrencyVND(newdata.giaban)}
+
+                  {/* Chọn topping */}
+                  <div className="mt-4">
+                    <span className="font-semibold text-sm">
+                      Topping (tùy chọn)
                     </span>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {TOPPINGS.map((t) => (
+                        <button
+                          key={t.name}
+                          type="button"
+                          onClick={() => toggleTopping(t.name)}
+                          className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition ${
+                            selectedToppings.includes(t.name)
+                              ? "bg-highlands-tan border-highlands-red text-highlands-red"
+                              : "bg-white border-gray-300 hover:border-highlands-red"
+                          }`}
+                        >
+                          {t.name} +{(t.price / 1000).toFixed(0)}k
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Ghi chú */}
+                  <div className="mt-4">
+                    <label className="font-semibold text-sm" htmlFor="note">
+                      Ghi chú cho cửa hàng
+                    </label>
+                    <textarea
+                      id="note"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      rows={2}
+                      placeholder="VD: Ít đường, ít đá, giao giờ trưa..."
+                      className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-highlands-red/40"
+                    />
+                  </div>
+
+                  {/* Số lượng */}
+                  <div className="flex mt-6 items-center pb-5 border-b-2 border-gray-200 mb-5">
+                    <span className="mr-3">Số lượng</span>
+                    <div className="quantity-control flex items-center">
+                      <button
+                        className="quantity-button rounded-l-md bg-gray-200 hover:bg-gray-300 px-3 py-1"
+                        onClick={decrement}
+                      >
+                        -
+                      </button>
+                      <span className="quantity-value px-3">{quantity}</span>
+                      <button
+                        className="quantity-button rounded-r-md bg-gray-200 hover:bg-gray-300 px-3 py-1"
+                        onClick={increment}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <span className="ml-4 text-sm text-gray-500">
+                      {newdata.soluong} sản phẩm có sẵn
+                    </span>
+                  </div>
+
+                  <div className="flex justify-between items-center">
+                    <span className="title-font font-medium text-2xl text-gray-900">
+                      {formatCurrencyVND(String(unitPrice * quantity))}
+                    </span>
+                    <div className="flex gap-2 items-center">
+                      {added && (
+                        <span className="text-green-600 text-sm font-semibold">
+                          ✓ Đã thêm vào giỏ
+                        </span>
+                      )}
                       {newdata.soluong === 0 ? (
                         <p>Tạm thời hết hàng</p>
                       ) : (
                         <button
-                          onClick={() => addToCart(product, quantity)}
-                          className="flex ml-auto text-white bg-green-500 border-0 py-2 px-6 focus:outline-none hover:bg-green-400 rounded"
+                          onClick={addToCart}
+                          className="flex ml-auto text-white bg-highlands-red border-0 py-2 px-6 focus:outline-none hover:bg-highlands-red2 rounded"
                         >
                           Thêm vào giỏ
                         </button>
@@ -178,6 +247,9 @@ const ProductDetail = () => {
           </section>
         </div>
       </div>
+
+      {/* Bình luận / Đánh giá sản phẩm */}
+      <ProductComments idsp={product.idsp} />
     </div>
   );
 };

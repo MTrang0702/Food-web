@@ -8,7 +8,7 @@ export default function About() {
           <div className="captionwrap flex-1 w-[585px]">
             <div className="captionWrap">
               <div className="max-w-[1200px] p-[0_15px] m-[0_auto]">
-                <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-[#53382c] hover:text-[#CC9554] transition mb-5">
+                <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-[#5d4037] hover:text-[#d68c5c] transition mb-5">
                   <a href="">NGUỒN GỐC</a>
                 </p>
                 <div className="desc w-[585px] mb-10">
@@ -48,7 +48,7 @@ export default function About() {
             <div className="captionWrap">
               <div className="max-w-[1200px] p-[0_15px] m-[0_auto] ">
                 <div className="w-[585px] float-right text-right">
-                  <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-white hover:text-[#CC9554] transition mb-5">
+                  <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-white hover:text-[#d68c5c] transition mb-5">
                     <a href="">DỊCH VỤ</a>
                   </p>
                   <div className="desc w-[585px] mb-10">
@@ -73,7 +73,7 @@ export default function About() {
           <div className="captionwrap flex-1 w-[585px]">
             <div className="captionWrap">
               <div className="max-w-[1200px] p-[0_15px] m-[0_auto]">
-                <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-white hover:text-[#CC9554] transition mb-5">
+                <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-white hover:text-[#d68c5c] transition mb-5">
                   <a href="">NGHỀ NGHIỆP</a>
                 </p>
                 <div className="desc w-[585px] mb-10">

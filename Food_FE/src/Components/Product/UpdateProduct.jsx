@@ -40,15 +40,18 @@ export default function UpdateProduct({ onClose, product, onUpdate }) {
     }
 
     try {
-      await axiosInstance.put(`/Product/${updatedProduct.idsp}`, formData);
+      await axiosInstance.put(`/Product/${updatedProduct.idsp}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      alert("Cập nhật sản phẩm thành công");
       onUpdate();
       onClose();
-      alert("Product updated successfully");
     } catch (error) {
-      //   alert("Error updating product");
-      onUpdate();
-
-      onClose();
+      console.error("Lỗi khi cập nhật sản phẩm:", error);
+      alert(
+        error.response?.data?.error ||
+          "Cập nhật sản phẩm thất bại. Vui lòng thử lại."
+      );
     }
   };
 

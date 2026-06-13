@@ -40,15 +40,15 @@ function Slideshow() {
           <div className="max-w-[1200px] mx-auto px-[15px] flex flex-col md:flex-row items-center justify-around gap-10 my-10">
             <div className="captionslideshow flex-1 w-full md:w-[585px] md:order-1 order-2">
               <div className="title mb-5">
-                <h3 className="text-3xl md:text-4xl leading-[48px] uppercase font-bold text-[#CC9554] hover:text-[#b22830] transition">
+                <h3 className="text-3xl md:text-4xl leading-[48px] uppercase font-bold text-[#d68c5c] hover:text-[#d81b60] transition">
                   {img.name}
                 </h3>
               </div>
-              <div className="desc text-lg font-bold mb-10 text-[#CC9554]">
+              <div className="desc text-lg font-bold mb-10 text-[#d68c5c]">
                 {img.title}
               </div>
               <div className="action">
-                <button className="hover:text-white hover:border-[#b22830] hover:bg-[#b22830] inline-block text-sm md:text-base leading-5 border-[1px] border-solid border-[#cc9554] py-[7px] px-[70px] rounded-[5px] text-[#cc9554] uppercase transition">
+                <button className="hover:text-white hover:border-[#d81b60] hover:bg-[#d81b60] inline-block text-sm md:text-base leading-5 border-[1px] border-solid border-[#d68c5c] py-[7px] px-[70px] rounded-[5px] text-[#d68c5c] uppercase transition">
                   Khám phá thêm
                 </button>
               </div>

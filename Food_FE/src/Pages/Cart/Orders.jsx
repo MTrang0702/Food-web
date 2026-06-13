@@ -1,3 +1,4 @@
+import { productImageUrl } from "../../Components/Common/imageUrl";
 import React, { useEffect, useState } from "react";
 import axiosInstance from "../../api/axiosConfig";
 import { formatCurrencyVND } from "../../Components/Common/finance";
@@ -81,7 +82,7 @@ const Orders = () => {
                             className="flex items-center space-x-4 "
                           >
                             <img
-                              src={`${process.env.REACT_APP_API_URL || "http://localhost:3000"}/assets/${detail.hinhanh}`}
+                              src={productImageUrl(detail.hinhanh)}
                               alt={detail.tensanpham}
                               className="w-16 h-16 rounded-lg object-cover"
                             />

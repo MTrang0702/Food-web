@@ -23,13 +23,12 @@ const LoginForm = ({ setIsLogin }) => {
           email,
           password,
         });
-        const { token, Name, role } = response.data;
-        console.log(role);
-        console.log("Token:", token);
+        const { token, Name, role, idnguoidung } = response.data;
         localStorage.setItem("role", role);
         localStorage.setItem("token", token);
-
         localStorage.setItem("Name", Name);
+        if (idnguoidung != null)
+          localStorage.setItem("idnguoidung", String(idnguoidung));
 
         navigate("/");
       } catch (err) {
