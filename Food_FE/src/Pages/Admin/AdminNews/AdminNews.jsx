@@ -125,44 +125,33 @@ export default function AdminNews() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/*  tìm kiếm */}
-      <div className="mb-4">
-        {/* <input
-          type="text"
-          placeholder="Tìm kiếm..."
-          className="w-full px-4 py-2 rounded-md border border-gray-300 focus:outline-none focus:border-blue-400"
-          value={searchTerm}
-          onChange={handleSearch}
-        /> */}
-      </div>
-
+    <div className="bg-white min-h-screen px-8 py-8">
       <div className="overflow-x-auto">
         <button
-          className="py-2.5 px-4 bg-green-300 my-3 rounded-md"
+          className="py-2.5 px-4 mb-3 bg-white border border-orange-600 text-orange-600 rounded-md font-bold transition-colors hover:bg-orange-600 hover:text-white"
           onClick={() => openAddNews()}
         >
-          Thêm mới
+          + Thêm tin tức
         </button>
         <table className="min-w-full bg-white border-gray-300 border rounded-md">
           <thead>
-            <tr className="bg-gray-100 border-b border-gray-300" key={`Head`}>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+            <tr className="bg-gray-300 border-b border-gray-300" key={`Head`}>
+              <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 ID
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 Tên tin tức
               </th>
-              <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 Hình ảnh
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 Ngày
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 Giờ
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
                 Hành động
               </th>
             </tr>
@@ -189,19 +178,21 @@ export default function AdminNews() {
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   {item.hour}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 flex flex-col gap-1">
-                  <button
-                    className="text-indigo-600 hover:text-indigo-900 mr-2"
-                    onClick={() => handleEditClick(item)}
-                  >
-                    Chỉnh sửa
-                  </button>
-                  <button
-                    className="text-red-600 hover:text-red-900"
-                    onClick={() => handleDelete(item.idTintuc)}
-                  >
-                    Xóa
-                  </button>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <div className="flex gap-2">
+                    <button
+                      className="bg-white border border-blue-600 text-blue-600 px-3 py-1 rounded-md text-sm font-bold transition-colors hover:bg-blue-600 hover:text-white"
+                      onClick={() => handleEditClick(item)}
+                    >
+                      Sửa
+                    </button>
+                    <button
+                      className="bg-white border border-red-600 text-red-600 px-3 py-1 rounded-md text-sm font-bold transition-colors hover:bg-red-600 hover:text-white"
+                      onClick={() => handleDelete(item.idTintuc)}
+                    >
+                      Xóa
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -216,10 +207,10 @@ export default function AdminNews() {
             <button
               key={index}
               onClick={() => paginate(index + 1)}
-              className={`mx-1 px-4 py-2 rounded-md focus:outline-none ${
+              className={`mx-1 px-4 py-2 rounded-md font-bold border border-orange-600 shadow-md transition duration-200 ease-in focus:outline-none ${
                 currentPage === index + 1
-                  ? "bg-blue-500 text-white"
-                  : "bg-gray-200 text-gray-600 hover:bg-gray-300"
+                  ? "bg-orange-600 text-white"
+                  : "bg-white text-orange-600 hover:bg-orange-600 hover:text-white"
               }`}
             >
               {index + 1}
@@ -298,13 +289,13 @@ export default function AdminNews() {
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 mr-2"
+                  className="bg-white border border-green-600 text-green-600 py-2 px-4 rounded-md font-bold mr-2 transition-colors hover:bg-green-600 hover:text-white"
                 >
-                  Lưu chỉnh sửa
+                  Cập nhật
                 </button>
                 <button
                   type="button"
-                  className="bg-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-400"
+                  className="bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-md font-bold transition-colors hover:bg-gray-100"
                   onClick={handleCloseModal}
                 >
                   Hủy

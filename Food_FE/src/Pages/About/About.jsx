@@ -8,13 +8,13 @@ export default function About() {
           <div className="captionwrap flex-1 w-[585px]">
             <div className="captionWrap">
               <div className="max-w-[1200px] p-[0_15px] m-[0_auto]">
-                <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-[#5d4037] hover:text-[#d68c5c] transition mb-5">
+                <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-[#5d4037] transition mb-5">
                   <a href="">NGUỒN GỐC</a>
                 </p>
                 <div className="desc w-[585px] mb-10">
                   <p className="text-lg">CÂU CHUYỆN NÀY LÀ CỦA CHÚNG MÌNH</p>
                   <p className="text-base">
-                    Highlands Coffee® được thành lập vào năm 1999, bắt nguồn từ
+                    MINTRA được thành lập vào năm 2026, bắt nguồn từ
                     tình yêu dành cho đất Việt cùng với cà phê và cộng đồng nơi
                     đây. Ngay từ những ngày đầu tiên, mục tiêu của chúng mình là
                     có thể phục vụ và góp phần phát triển cộng đồng bằng cách
@@ -48,7 +48,7 @@ export default function About() {
             <div className="captionWrap">
               <div className="max-w-[1200px] p-[0_15px] m-[0_auto] ">
                 <div className="w-[585px] float-right text-right">
-                  <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-white hover:text-[#d68c5c] transition mb-5">
+                  <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-white transition mb-5">
                     <a href="">DỊCH VỤ</a>
                   </p>
                   <div className="desc w-[585px] mb-10">
@@ -56,10 +56,10 @@ export default function About() {
                       DỊCH VỤ NÀY LÀ CỦA CHÚNG MÌNH
                     </p>
                     <p className="text-base">
-                      Highlands Coffee® là không gian của chúng mình nên mọi thứ
+                      MINTRA là không gian của chúng mình nên mọi thứ
                       ở đây đều vì sự thoải mái của chúng mình. Đừng giữ trong
                       lòng, hãy chia sẻ với chúng mình điều bạn mong muốn để
-                      cùng nhau giúp Highlands Coffee® trở nên tuyệt vời hơn.
+                      cùng nhau giúp MINTRA trở nên tuyệt vời hơn.
                     </p>
                   </div>
                 </div>
@@ -73,7 +73,7 @@ export default function About() {
           <div className="captionwrap flex-1 w-[585px]">
             <div className="captionWrap">
               <div className="max-w-[1200px] p-[0_15px] m-[0_auto]">
-                <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-white hover:text-[#d68c5c] transition mb-5">
+                <p className="title tent text-[45px] leading-[48px] uppercase block font-bold text-white transition mb-5">
                   <a href="">NGHỀ NGHIỆP</a>
                 </p>
                 <div className="desc w-[585px] mb-10">
@@ -81,10 +81,10 @@ export default function About() {
                     CƠ HỘI NÀY LÀ CỦA CHÚNG MÌNH
                   </p>
                   <p className="text-base">
-                    Là điểm hội tụ của cộng đồng, Highlands Coffee® luôn tìm
+                    Là điểm hội tụ của cộng đồng, MINTRA luôn tìm
                     kiếm những thành viên mới với mong muốn không ngừng hoàn
                     thiện một không gian dành cho tất cả mọi người. Chúng mình
-                    luôn chào đón bạn trở thành một phần của Highlands Coffee®
+                    luôn chào đón bạn trở thành một phần của MINTRA
                     để cùng nhau siết chặt thêm những kết nối và sự gắn bó giữa
                     người với người.
                   </p>

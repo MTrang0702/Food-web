@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* =========================================================
-   Highlands-inspired design system for FoodWeb
+   MINTRA design system
    ========================================================= */
 
 @layer base {
@@ -26,10 +26,10 @@
 
   /* ----- Buttons ----- */
   .hl-btn          { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition; }
-  .hl-btn-primary  { @apply hl-btn bg-highlands-red text-white shadow-hl hover:bg-highlands-red2 active:bg-highlands-red3; }
-  .hl-btn-ghost    { @apply hl-btn border border-highlands-brown/30 bg-white/60 text-highlands-ink hover:bg-white; }
-  .hl-btn-outline  { @apply hl-btn border border-highlands-red text-highlands-red hover:bg-highlands-red hover:text-white; }
-  .hl-btn-gold     { @apply hl-btn border border-highlands-gold text-highlands-gold2 hover:bg-highlands-gold hover:text-white; }
+  .hl-btn-primary  { @apply hl-btn bg-mintra-red text-white shadow-hl hover:bg-mintra-red2 active:bg-mintra-red3; }
+  .hl-btn-ghost    { @apply hl-btn border border-mintra-brown/30 bg-white/60 text-mintra-ink hover:bg-white; }
+  .hl-btn-outline  { @apply hl-btn border border-mintra-red text-mintra-red hover:bg-mintra-red hover:text-white; }
+  .hl-btn-gold     { @apply hl-btn border border-mintra-gold text-mintra-gold2 hover:bg-mintra-gold hover:text-white; }
   .hl-btn-sm       { @apply px-3 py-1.5 text-xs; }
   .hl-btn-lg       { @apply px-6 py-3 text-base; }
 
@@ -40,78 +40,40 @@
   .hl-card-hover { @apply transition hover:-translate-y-0.5 hover:shadow-hl; }
 
   .hl-input {
-    @apply w-full rounded-full bg-white px-4 py-2.5 text-sm text-highlands-ink placeholder:text-highlands-ink/40
-      ring-1 ring-highlands-brown/20 transition;
-    @apply focus:outline-none focus:ring-2 focus:ring-highlands-gold/60 focus:ring-offset-2 focus:ring-offset-white;
+    @apply w-full rounded-full bg-white px-4 py-2.5 text-sm text-mintra-ink placeholder:text-mintra-ink/40
+      ring-1 ring-mintra-brown/20 transition;
+    @apply focus:outline-none focus:ring-2 focus:ring-mintra-gold/60 focus:ring-offset-2 focus:ring-offset-white;
   }
 
   .hl-chip {
     @apply inline-flex items-center rounded-full px-3 py-2 text-xs font-semibold
-      bg-white text-highlands-brown ring-1 ring-highlands-brown/20 transition;
-    @apply hover:bg-highlands-cream hover:ring-highlands-brown/30;
-    @apply focus:outline-none focus:ring-2 focus:ring-highlands-gold/60 focus:ring-offset-2 focus:ring-offset-white;
+      bg-white text-mintra-brown ring-1 ring-mintra-brown/20 transition;
+    @apply hover:bg-mintra-cream hover:ring-mintra-brown/30;
+    @apply focus:outline-none focus:ring-2 focus:ring-mintra-gold/60 focus:ring-offset-2 focus:ring-offset-white;
   }
 
-  .hl-chip-active { @apply bg-highlands-red text-white ring-highlands-red; }
+  .hl-chip-active { @apply bg-mintra-red text-white ring-mintra-red; }
 
   .hl-badge { @apply inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm ring-1 ring-black/5; }
 
   /* ----- Nav links ----- */
   .hl-navlink {
-    @apply relative px-3 py-2 text-sm font-semibold uppercase tracking-wide text-highlands-ink transition;
+    @apply relative px-3 py-2 text-sm font-semibold uppercase tracking-wide text-mintra-ink transition;
   }
-  .hl-navlink:hover { @apply text-highlands-red; }
-  .hl-navlink-active { @apply text-highlands-red; }
+  .hl-navlink:hover { @apply text-mintra-red; }
+  .hl-navlink-active { @apply text-mintra-red; }
 
   /* ----- Section / Title ----- */
   .hl-section       { @apply py-14 lg:py-20; }
-  .hl-section-title { @apply mb-6 text-2xl font-bold tracking-tight text-highlands-ink; }
+  .hl-section-title { @apply mb-6 text-2xl font-bold tracking-tight text-mintra-ink; }
 
-  /* ----- Companion cards (Đồng Hành Cùng Highlands) ----- */
+  /* ----- Companion cards (Đồng Hành Cùng MINTRA) ----- */
   .itbbinfohh .thumb {
     position: relative;
   }
 
-  .itbbinfohh .thumb::before {
-    content: "";
-    position: absolute;
-    bottom: 20px;
-    right: 20px;
-    z-index: 2;
-    width: 50px;
-    height: 15px;
-    background-image: url("./images/bbline.svg");
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-    pointer-events: none;
-    transition: all 0.3s linear;
-  }
-
-  .itbbinfohh .thumb:hover::before {
-    transform: translateX(4px);
-    opacity: 0.95;
-  }
-
-  /* PromoStrip cards (same corner bbline) */
-  .promo-strip .thumb::before {
-    content: "";
-    position: absolute;
-    bottom: 20px;
-    right: 20px;
-    z-index: 2;
-    width: 50px;
-    height: 15px;
-    background-image: url("./images/bbline.svg");
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-    pointer-events: none;
-    transition: all 0.3s linear;
-  }
-
-  .promo-strip .thumb:hover::before {
-    transform: translateX(4px);
-    opacity: 0.95;
+  /* ----- PromoStrip cards (same corner bbline) ----- */
+  .promo-strip .thumb {
+    position: relative;
   }
 }

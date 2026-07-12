@@ -29,8 +29,8 @@ export default function Favorites() {
     <div>
       <section className="hl-hero">
         <div className="hl-container py-14 md:py-20 text-white">
-          <div className="hl-eyebrow text-highlands-gold">Yêu thích</div>
-          <h1 className="mt-2 font-display text-4xl md:text-5xl font-bold text-highlands-gold">
+          <div className="hl-eyebrow text-mintra-gold">Yêu thích</div>
+          <h1 className="mt-2 font-display text-4xl md:text-5xl font-bold text-mintra-gold">
             SẢN PHẨM BẠN ĐÃ LƯU
           </h1>
           <p className="mt-2 max-w-xl text-white/85">
@@ -42,11 +42,11 @@ export default function Favorites() {
       <section className="hl-section-tight">
         <div className="hl-container">
           <div className="flex items-center justify-between mb-6">
-            <div className="text-sm text-highlands-brown/70">
-              Bạn có <span className="font-bold text-highlands-red">{items.length}</span> sản phẩm yêu thích
+            <div className="text-sm text-mintra-brown/70">
+              Bạn có <span className="font-bold text-mintra-red">{items.length}</span> sản phẩm yêu thích
             </div>
             {items.length > 0 && (
-              <button onClick={clearFavorites} className="text-sm text-highlands-red hover:underline">
+              <button onClick={clearFavorites} className="text-sm text-mintra-red hover:underline">
                 Xoá tất cả
               </button>
             )}
@@ -55,7 +55,7 @@ export default function Favorites() {
           {items.length === 0 ? (
             <div className="py-20 text-center">
               <div className="text-6xl mb-4">❤️</div>
-              <p className="text-highlands-brown/70 mb-4">Bạn chưa có sản phẩm yêu thích nào.</p>
+              <p className="text-mintra-brown/70 mb-4">Bạn chưa có sản phẩm yêu thích nào.</p>
               <NavLink to="/list-products" className="hl-btn-primary hl-btn-lg">
                 Khám phá thực đơn
               </NavLink>
@@ -74,14 +74,14 @@ export default function Favorites() {
                     </NavLink>
                     <button
                       onClick={() => removeFavorite(item.idSanPham)}
-                      className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white shadow flex items-center justify-center text-highlands-red hover:scale-110 transition"
+                      className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white shadow flex items-center justify-center text-mintra-red hover:scale-110 transition"
                       title="Bỏ yêu thích"
                     >
                       ♥
                     </button>
                   </div>
                   <div className="p-3">
-                    <h3 className="font-bold text-highlands-brown line-clamp-2 min-h-[48px]">
+                    <h3 className="font-bold text-mintra-brown line-clamp-2 min-h-[48px]">
                       {item.name}
                     </h3>
                     <div className="mt-2 hl-price">

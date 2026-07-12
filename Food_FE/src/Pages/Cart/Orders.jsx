@@ -46,25 +46,28 @@ const Orders = () => {
 
   return (
     <div className="max-w-4xl mx-auto py-6">
-      <h1 className="text-3xl font-bold text-center mb-8">Orders</h1>
+      <h1 className="text-3xl font-bold text-center mb-8 uppercase">Orders</h1>
 
       {/* Các trạng thái đơn hàng */}
       {["Chờ xác nhận", "Đang xử lý", "Đang giao", "Đã giao", "Đã hủy"].map(
         (status) => (
           <div key={status} className="bg-gray-100 rounded-lg p-4 mb-4">
             <h2 className="text-xl font-bold mb-2">{status}</h2>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-3">
               {orders
                 .filter((order) => order.trangthai === status)
                 .map((order) => (
-                  <div key={order.iddonhang} className=" py-4">
+                  <div
+                    key={order.iddonhang}
+                    className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
+                  >
                     <div className="flex items-center space-x-4">
                       <div
                         className={`w-4 h-4 ${statusColor[status]} rounded-full`}
                       ></div>
                       <p className="text-gray-700">{`Đơn hàng số #${order.iddonhang}`}</p>
                       <button
-                        className="py-2 px-3.5 bg-green-300 rounded-md"
+                        className="py-2 px-3.5 text-red-600 underline"
                         onClick={() => toggleDetail(order.iddonhang)}
                       >
                         {openDetails[order.iddonhang]
@@ -100,7 +103,7 @@ const Orders = () => {
                         <p className="text-gray-700">{}</p>
                       </div>
                     )}
-                    <div className="block border-[.25px] border-[#cccccc] my-2"></div>
+                    <div className="border-t border-gray-300 my-3"></div>
                     <p>
                       Tổng giá trị đơn hàng:{" "}
                       <span>

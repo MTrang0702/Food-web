@@ -42,7 +42,7 @@ export default function OptimizedImage({
       {!loaded && (
         <span
           aria-hidden="true"
-          className="absolute inset-0 bg-highlands-tan/60 animate-pulse"
+          className="absolute inset-0 bg-mintra-tan/60 animate-pulse"
         />
       )}
       <img

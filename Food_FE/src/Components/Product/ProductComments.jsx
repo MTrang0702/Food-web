@@ -4,7 +4,7 @@ import axiosInstance from "../../api/axiosConfig";
 
 // Hiển thị dãy sao (đặc/rỗng)
 const Stars = ({ value = 0, size = "text-base" }) => (
-  <span className={`${size} text-highlands-gold2 leading-none`}>
+  <span className={`${size} text-mintra-gold2 leading-none`}>
     {"★★★★★".slice(0, value)}
     <span className="text-gray-300">{"★★★★★".slice(value)}</span>
   </span>
@@ -98,14 +98,14 @@ export default function ProductComments({ idsp }) {
 
   return (
     <div className="max-w-[1200px] mx-auto px-[15px] mt-10">
-      <div className="bg-white rounded-xl border border-highlands-tan p-5 md:p-6">
+      <div className="bg-white rounded-xl border border-mintra-tan p-5 md:p-6">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h3 className="text-2xl font-extrabold text-highlands-brown">
+          <h3 className="text-2xl font-extrabold text-mintra-brown">
             Đánh giá &amp; Bình luận
           </h3>
           {comments.length > 0 && (
             <div className="flex items-center gap-2">
-              <span className="text-2xl font-bold text-highlands-red">
+              <span className="text-2xl font-bold text-mintra-red">
                 {avg}
               </span>
               <Stars value={Math.round(avg)} />
@@ -121,7 +121,7 @@ export default function ProductComments({ idsp }) {
           {token ? (
             <form
               onSubmit={handleSubmit}
-              className="bg-highlands-cream rounded-lg p-4"
+              className="bg-mintra-cream rounded-lg p-4"
             >
               <div className="flex items-center gap-2 mb-3">
                 <span className="text-sm font-semibold">Đánh giá của bạn:</span>
@@ -132,7 +132,7 @@ export default function ProductComments({ idsp }) {
                       type="button"
                       onClick={() => setSao(n)}
                       className={`text-2xl leading-none transition ${
-                        n <= sao ? "text-highlands-gold2" : "text-gray-300"
+                        n <= sao ? "text-mintra-gold2" : "text-gray-300"
                       }`}
                       aria-label={`${n} sao`}
                     >
@@ -146,7 +146,7 @@ export default function ProductComments({ idsp }) {
                 onChange={(e) => setNoidung(e.target.value)}
                 rows={3}
                 placeholder="Chia sẻ cảm nhận của bạn về món này..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-highlands-red/40"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-mintra-red/40"
               />
               {error && (
                 <p className="text-red-500 text-sm mt-1">{error}</p>
@@ -154,17 +154,17 @@ export default function ProductComments({ idsp }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="mt-3 bg-highlands-red text-white px-5 py-2 rounded-md hover:bg-highlands-red2 disabled:opacity-50"
+                className="mt-3 bg-mintra-red text-white px-5 py-2 rounded-md hover:bg-mintra-red2 disabled:opacity-50"
               >
                 {submitting ? "Đang gửi..." : "Gửi bình luận"}
               </button>
             </form>
           ) : (
-            <div className="bg-highlands-cream rounded-lg p-4 text-sm">
+            <div className="bg-mintra-cream rounded-lg p-4 text-sm">
               <button
                 type="button"
                 onClick={() => navigate("/login")}
-                className="text-highlands-red font-semibold underline"
+                className="text-mintra-red font-semibold underline"
               >
                 Đăng nhập
               </button>{" "}
@@ -189,7 +189,7 @@ export default function ProductComments({ idsp }) {
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-full bg-highlands-red text-white grid place-items-center font-bold uppercase">
+                    <div className="h-9 w-9 rounded-full bg-mintra-red text-white grid place-items-center font-bold uppercase">
                       {(c.tennguoidung || "?").charAt(0)}
                     </div>
                     <div>
@@ -208,14 +208,14 @@ export default function ProductComments({ idsp }) {
                     <button
                       type="button"
                       onClick={() => handleDelete(c.idbinhluan)}
-                      className="text-gray-400 hover:text-highlands-red text-sm"
+                      className="text-gray-400 hover:text-mintra-red text-sm"
                       aria-label="Xóa bình luận"
                     >
                       Xóa
                     </button>
                   )}
                 </div>
-                <p className="mt-2 text-sm text-highlands-ink/90 pl-12">
+                <p className="mt-2 text-sm text-mintra-ink/90 pl-12">
                   {c.noidung}
                 </p>
               </div>

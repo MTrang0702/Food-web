@@ -72,14 +72,14 @@ export default function OrdersManagement() {
     }
   };
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex justify-between items-center bg-blue-500 text-white rounded-md overflow-hidden">
+    <div className="flex-1 bg-white min-h-screen px-8 py-8">
+      <div className="flex justify-between items-center bg-mintra-header text-white rounded-md overflow-hidden">
         {statuses.map((status) => (
           <button
             key={status}
             onClick={() => handleStatusClick(status)}
-            className={`flex-1 px-4 py-2 text-center ${
-              currentStatus === status ? "bg-blue-700" : "bg-blue-500"
+            className={`flex-1 px-4 py-2 text-center transition-colors hover:bg-[#6B1414] ${
+              currentStatus === status ? "bg-[#6B1414]" : "bg-mintra-header"
             }`}
           >
             {status}
@@ -87,43 +87,41 @@ export default function OrdersManagement() {
         ))}
       </div>
       <div className="mt-4">
-        <h2 className="text-2xl font-semibold">Orders Management</h2>
-        <p className="mt-2">Current Status: {currentStatus}</p>
         <div className="flex mt-4">
           <input
             type="text"
             placeholder="Search by recipient name"
-            className="px-4 py-2 border border-gray-300 rounded-md  w-full mb-3"
+            className="px-4 py-2 border-2 border-gray-300 rounded-md w-full mb-3 transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full bg-white border border-gray-300 rounded-md">
-            <thead className="bg-gray-100">
+            <thead className="bg-gray-300">
               <tr>
-                <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                   ID
                 </th>
-                <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                   Tên người nhận
                 </th>
-                <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                   Số điện thoại
                 </th>
-                <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                   Địa chỉ nhận
                 </th>
-                <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                   Tổng tiền
                 </th>
-                <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                   Trạng thái
                 </th>
-                <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                   Ngày tạo
                 </th>
-                <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                   Hành động
                 </th>
               </tr>
@@ -154,17 +152,17 @@ export default function OrdersManagement() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 flex flex-col ">
                     <button
-                      className="bg-blue-500 text-white px-3 py-1 rounded-md hover:bg-blue-600"
+                      className="bg-white border border-blue-600 text-blue-600 px-3 py-1 rounded-md font-bold transition-colors hover:bg-blue-600 hover:text-white"
                       onClick={() => handleShowDetails(order.iddonhang)}
                     >
-                      {order.showDetails ? "Hide Details" : "Show Details"}
+                      {order.showDetails ? "Ẩn chi tiết" : "Chi tiết"}
                     </button>
                     {order.trangthai === "Chờ xác nhận" && (
                       <button
                         onClick={() =>
                           updateOrderStatus(order.iddonhang, "Đang xử lý")
                         }
-                        className="mt-4 bg-green-500 text-white px-3 py-1 rounded-md"
+                        className="mt-4 bg-white border border-green-600 text-green-600 px-3 py-1 rounded-md font-bold transition-colors hover:bg-green-600 hover:text-white"
                       >
                         Xác nhận
                       </button>
@@ -174,7 +172,7 @@ export default function OrdersManagement() {
                         onClick={() =>
                           updateOrderStatus(order.iddonhang, "Đang giao")
                         }
-                        className="mt-4 bg-green-500 text-white px-3 py-1 rounded-md"
+                        className="mt-4 bg-white border border-green-600 text-green-600 px-3 py-1 rounded-md font-bold transition-colors hover:bg-green-600 hover:text-white"
                       >
                         Giao hàng
                       </button>
@@ -195,18 +193,18 @@ export default function OrdersManagement() {
                   </h3>
                   <div className="overflow-x-auto">
                     <table className="min-w-full bg-white border border-gray-300 rounded-md">
-                      <thead className="bg-gray-100">
+                      <thead className="bg-[#F2E7D6]">
                         <tr>
-                          <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                          <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                             Tên sản phẩm
                           </th>
-                          <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                          <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                             Giá
                           </th>
-                          <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                          <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                             Số lượng
                           </th>
-                          <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                          <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                             Hình ảnh
                           </th>
                         </tr>

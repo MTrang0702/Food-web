@@ -17,6 +17,7 @@ const CartPage = () => {
   const [voucherCode, setVoucherCode] = useState("");
   const [voucher, setVoucher] = useState(null); // {code, giam, mota}
   const [voucherError, setVoucherError] = useState("");
+  const [orderError, setOrderError] = useState(""); // thông báo lỗi đặt hàng hiển thị trên form
   const [submitting, setSubmitting] = useState(false);
   const name = localStorage.getItem("Name");
 
@@ -53,18 +54,35 @@ const CartPage = () => {
     }
   };
 
+  // Bấm "Xác nhận đơn hàng": đã đăng nhập thì mở form điền thông tin,
+  // chưa đăng nhập thì sang trang đăng nhập rồi quay lại giỏ hàng để tiếp tục
+  const handleConfirm = () => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/Login", { state: { from: "/cart" } });
+      return;
+    }
+    setShowForm(true);
+  };
+
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleOrderSubmit = async (e) => {
     e.preventDefault();
+    setOrderError(""); // xoá lỗi cũ trước mỗi lần đặt hàng
     if (
       !formData.diachinhan ||
       !formData.tennguoinhan ||
       !formData.sdtnguoinhan
     ) {
-      alert("Bạn cần nhập đầy đủ thông tin nhận hàng");
+      setOrderError("Bạn cần nhập đầy đủ thông tin nhận hàng.");
+      return;
+    }
+    // Số điện thoại: bắt đầu bằng số 0 và đủ 10 chữ số
+    if (!/^0\d{9}$/.test(formData.sdtnguoinhan)) {
+      setOrderError("Số điện thoại không hợp lệ (phải gồm 10 chữ số và bắt đầu bằng số 0).");
       return;
     }
     const data = {
@@ -87,7 +105,7 @@ const CartPage = () => {
       navigate("/Orders");
     } catch (error) {
       console.error("Error adding order:", error);
-      alert(
+      setOrderError(
         error.response?.status === 401
           ? "Bạn cần đăng nhập để đặt hàng."
           : "Đặt hàng thất bại, vui lòng thử lại."
@@ -101,7 +119,7 @@ const CartPage = () => {
     <div className="cart-page py-11">
       <div className="news-wrapper px-[15px] max-w-[1200px] mx-auto">
         <div className="w-full">
-          <h2 className="text-2xl font-bold mb-4 text-highlands-brown">
+          <h2 className="text-2xl font-bold mb-4 text-mintra-brown">
             Giỏ hàng của bạn ({solongsanpham} món)
           </h2>
           {cart.length > 0 ? (
@@ -110,7 +128,7 @@ const CartPage = () => {
                 {cart.map((item) => (
                   <li
                     key={item.key}
-                    className="flex items-center border border-highlands-tan bg-white p-4 rounded-md shadow-md"
+                    className="flex items-center border border-orange-600 bg-white p-4 rounded-md shadow-md"
                   >
                     <img
                       src={productImageUrl(item.hinhanh)}
@@ -122,7 +140,7 @@ const CartPage = () => {
                         <div>
                           <p className="text-lg font-semibold">{item.tensp}</p>
                           {(item.size || (item.toppings || []).length > 0) && (
-                            <p className="text-sm text-highlands-red">
+                            <p className="text-sm text-red-600">
                               {[
                                 item.size ? `Size ${item.size}` : null,
                                 ...(item.toppings || []),
@@ -148,7 +166,7 @@ const CartPage = () => {
                             >
                               -
                             </button>
-                            <span className="text-base">{item.quantity}</span>
+                            <span className="text-base text-red-600 font-bold">{item.quantity}</span>
                             <button
                               onClick={() =>
                                 updateQuantity(item.key, item.quantity + 1)
@@ -161,7 +179,7 @@ const CartPage = () => {
                         </div>
                         <button
                           onClick={() => removeFromCart(item.key)}
-                          className="text-highlands-red ml-4 text-xl"
+                          className="text-orange-600 ml-4 text-xl font-bold"
                           aria-label="Xóa khỏi giỏ"
                         >
                           ×
@@ -180,7 +198,7 @@ const CartPage = () => {
               </ul>
 
               {/* Mã giảm giá */}
-              <div className="mt-6 bg-white border border-highlands-tan rounded-md p-4">
+              <div className="mt-6 bg-white border border-orange-600 rounded-md p-4">
                 <p className="font-semibold mb-2">Mã giảm giá</p>
                 <div className="flex gap-2">
                   <input
@@ -188,12 +206,12 @@ const CartPage = () => {
                     value={voucherCode}
                     onChange={(e) => setVoucherCode(e.target.value)}
                     placeholder="VD: SWEET10"
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md uppercase focus:outline-none focus:ring-2 focus:ring-highlands-red/40"
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md uppercase focus:outline-none focus:ring-2 focus:ring-mintra-red/40"
                   />
                   <button
                     type="button"
                     onClick={applyVoucher}
-                    className="bg-highlands-red text-white px-4 py-2 rounded-md hover:bg-highlands-red2"
+                    className="font-bold text-orange-600 bg-white border border-orange-600 px-4 py-2 rounded-md shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in"
                   >
                     Áp dụng
                   </button>
@@ -210,7 +228,7 @@ const CartPage = () => {
               </div>
 
               {/* Tổng kết */}
-              <div className="mt-4 bg-white border border-highlands-tan rounded-md p-4 space-y-1">
+              <div className="mt-4 bg-white border border-orange-600 rounded-md p-4 space-y-1">
                 <div className="flex justify-between">
                   <span>Tạm tính</span>
                   <span>{formatCurrencyVND(tongtien.toString())}</span>
@@ -221,17 +239,17 @@ const CartPage = () => {
                     <span>−{formatCurrencyVND(giam.toString())}</span>
                   </div>
                 )}
-                <div className="flex justify-between font-bold text-lg text-highlands-red border-t pt-2">
+                <div className="flex justify-between font-bold text-lg text-red-600 border-t pt-2">
                   <span>Thành tiền</span>
                   <span>{formatCurrencyVND(thanhtien.toString())}</span>
                 </div>
               </div>
 
               <button
-                onClick={() => setShowForm(true)}
-                className="bg-highlands-red text-white px-4 py-2 mt-4 rounded-md hover:bg-highlands-red2"
+                onClick={handleConfirm}
+                className="font-bold text-orange-600 bg-white border border-orange-600 px-4 py-2 mt-4 rounded-md shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in"
               >
-                Tiến hành đặt hàng
+                Xác nhận đơn hàng
               </button>
             </>
           ) : (
@@ -255,7 +273,7 @@ const CartPage = () => {
                   value={formData.diachinhan}
                   onChange={handleInputChange}
                   required
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-highlands-red focus:border-highlands-red sm:text-sm"
+                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-mintra-red focus:border-mintra-red sm:text-sm"
                 />
               </div>
               <div className="mb-4">
@@ -272,7 +290,7 @@ const CartPage = () => {
                   value={formData.tennguoinhan}
                   onChange={handleInputChange}
                   required
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-highlands-red focus:border-highlands-red sm:text-sm"
+                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-mintra-red focus:border-mintra-red sm:text-sm"
                 />
               </div>
               <div className="mb-4">
@@ -289,16 +307,21 @@ const CartPage = () => {
                   value={formData.sdtnguoinhan}
                   onChange={handleInputChange}
                   required
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-highlands-red focus:border-highlands-red sm:text-sm"
+                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-mintra-red focus:border-mintra-red sm:text-sm"
                 />
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="bg-highlands-red text-white px-4 py-2 rounded-md hover:bg-highlands-red2 disabled:opacity-50"
+                className="font-bold text-orange-600 bg-white border border-orange-600 px-4 py-2 rounded-md shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in disabled:opacity-50"
               >
-                {submitting ? "Đang đặt hàng..." : "Xác nhận đơn hàng"}
+                {submitting ? "Đang đặt hàng..." : "ĐẶT HÀNG"}
               </button>
+              {orderError && (
+                <p className="text-red-600 text-sm font-medium mt-3">
+                  {orderError}
+                </p>
+              )}
             </form>
           )}
         </div>

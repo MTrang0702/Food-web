@@ -7,6 +7,15 @@ const jwt = require("jsonwebtoken");
 const { resolve } = require("path");
 const { rejects } = require("assert");
 
+// Quy tắc mật khẩu (Mức A): >= 8 ký tự, có ít nhất 1 chữ và 1 số.
+const PASSWORD_RULE_MESSAGE =
+  "Mật khẩu phải có ít nhất 8 ký tự, bao gồm cả chữ và số.";
+const isValidPassword = (pw) =>
+  typeof pw === "string" &&
+  pw.length >= 8 &&
+  /[a-zA-Z]/.test(pw) &&
+  /[0-9]/.test(pw);
+
 module.exports = {
   // Login ---------
   Login: async (req, res) => {
@@ -37,7 +46,7 @@ module.exports = {
         const token = jwt.sign(
           { idnguoidung: user.idnguoidung, role: user.role, ten: user.ten },
           process.env.JWT_SECRET || "your_jwt_secret",
-          { expiresIn: "1h" }
+          { expiresIn: "7d" } // token sống dài; phiên thực tế do idle-timeout 1h ở FE quyết định
         );
         res
           .status(200)
@@ -52,6 +61,10 @@ module.exports = {
 
     if (!email || !password || !ten) {
       return res.status(400).send("Email, password, and name are required.");
+    }
+
+    if (!isValidPassword(password)) {
+      return res.status(400).send(PASSWORD_RULE_MESSAGE);
     }
 
     // Check if user already exists
@@ -144,7 +157,10 @@ module.exports = {
 
   getProfile: (req, res) => {
     const { Name } = req.query;
-    const query = "SELECT * FROM User WHERE ten = ?";
+    // Chỉ lấy đúng các cột cần hiển thị, KHÔNG lấy cột password
+    // để tránh lộ hash mật khẩu ra phía client (xem F12 → Network).
+    const query =
+      "SELECT idnguoidung, email, ten, tuoi, gioitinh, ngaysinh, sdt, role FROM User WHERE ten = ?";
     db.query(query, [Name], (err, results) => {
       if (err) {
         console.error("Lỗi truy vấn:", err);
@@ -177,32 +193,71 @@ module.exports = {
     });
   },
   updatepassword: (req, res) => {
-    const { newPassword, Name } = req.body;
+    const { oldPassword, newPassword, Name } = req.body;
 
-    // Hash mật khẩu mới
-    bcrypt.hash(newPassword, 10, (hashErr, hashednewPassword) => {
-      if (hashErr) {
-        console.error("Hash mật khẩu mới thất bại:", hashErr);
+    // Bắt buộc nhập mật khẩu cũ để xác thực
+    if (!oldPassword || !newPassword) {
+      return res
+        .status(400)
+        .send({ message: "Vui lòng nhập đầy đủ mật khẩu cũ và mật khẩu mới." });
+    }
+
+    if (!isValidPassword(newPassword)) {
+      return res
+        .status(400)
+        .send({ message: "Mật khẩu mới phải có ít nhất 8 ký tự, bao gồm cả chữ và số." });
+    }
+
+    // 1. Lấy mật khẩu (hash) hiện tại của người dùng
+    db.query("SELECT password FROM User WHERE ten = ?", [Name], (selErr, rows) => {
+      if (selErr) {
+        console.error("Lỗi truy vấn lấy mật khẩu:", selErr);
         return res
           .status(500)
-          .send({ message: "Cập nhật không thành công", error: hashErr });
+          .send({ message: "Cập nhật không thành công", error: selErr });
+      }
+      if (!rows || rows.length === 0) {
+        return res.status(404).send({ message: "Không tìm thấy người dùng." });
       }
 
-      const query = `
-      UPDATE User 
-      SET password = ?
-      WHERE ten = ?
-    `;
-
-      db.query(query, [hashednewPassword, Name], (queryErr, result) => {
-        if (queryErr) {
-          console.error("Lỗi truy vấn cập nhật:", queryErr);
+      // 2. So sánh mật khẩu cũ với hash trong DB
+      bcrypt.compare(oldPassword, rows[0].password, (cmpErr, isMatch) => {
+        if (cmpErr) {
+          console.error("Lỗi so sánh mật khẩu:", cmpErr);
           return res
             .status(500)
-            .send({ message: "Cập nhật không thành công", error: queryErr });
+            .send({ message: "Cập nhật không thành công", error: cmpErr });
+        }
+        if (!isMatch) {
+          return res.status(400).send({ message: "Mật khẩu cũ không đúng." });
         }
 
-        res.status(200).send({ message: "Cập nhật thành công", result });
+        // 3. Mật khẩu cũ đúng → hash mật khẩu mới rồi cập nhật
+        bcrypt.hash(newPassword, 10, (hashErr, hashednewPassword) => {
+          if (hashErr) {
+            console.error("Hash mật khẩu mới thất bại:", hashErr);
+            return res
+              .status(500)
+              .send({ message: "Cập nhật không thành công", error: hashErr });
+          }
+
+          const query = `
+        UPDATE User
+        SET password = ?
+        WHERE ten = ?
+      `;
+
+          db.query(query, [hashednewPassword, Name], (queryErr, result) => {
+            if (queryErr) {
+              console.error("Lỗi truy vấn cập nhật:", queryErr);
+              return res
+                .status(500)
+                .send({ message: "Cập nhật không thành công", error: queryErr });
+            }
+
+            res.status(200).send({ message: "Cập nhật thành công", result });
+          });
+        });
       });
     });
   },
@@ -281,6 +336,15 @@ module.exports = {
       tennguoinhan,
       sdtnguoinhan,
     } = req.body;
+
+    // Kiểm tra số điện thoại ở phía server: bắt đầu bằng số 0 và đủ 10 chữ số
+    // (dùng đúng điều kiện như form đặt hàng ở frontend)
+    if (!/^0\d{9}$/.test(sdtnguoinhan || "")) {
+      return res.status(400).json({
+        error:
+          "Số điện thoại không hợp lệ (phải gồm 10 chữ số và bắt đầu bằng số 0).",
+      });
+    }
 
     // Tìm idnguoidung từ bảng User dựa vào tên người dùng (name)
     db.execute(

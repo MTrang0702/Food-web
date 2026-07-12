@@ -5,7 +5,7 @@ const promos = [
   {
     title: "NƯỚC NGON THƯỢNG VỊ!",
     to: "/list-products",
-    img: "https://www.highlandscoffee.com.vn/vnt_upload/home/web_banner_2000x2000.jpg",
+    img: "/hinhanhquan/ha13.jpg",
   },
   {
     title: "BÁNH NGON NO ĐẦY",
@@ -23,7 +23,7 @@ export default function PromoStrip() {
             <NavLink
               key={i}
               to={p.to}
-              className="thumb group block focus:outline-none focus-visible:ring-2 focus-visible:ring-highlands-gold/70 rounded-2xl"
+              className="thumb group block focus:outline-none focus-visible:ring-2 focus-visible:ring-mintra-gold/70 rounded-2xl"
             >
               <div className="overflow-hidden rounded-2xl shadow-soft ring-1 ring-black/5 bg-[#fffbf4]">
                 <div className="relative overflow-hidden">
@@ -36,7 +36,7 @@ export default function PromoStrip() {
                 </div>
 
                 <div className="bg-[#f7f1e6] py-4 text-center">
-                  <div className="text-[12px] sm:text-[13px] font-bold tracking-widest text-highlands-ink uppercase">
+                  <div className="text-[12px] sm:text-[13px] font-bold tracking-widest text-mintra-ink uppercase">
                     {p.title}
                   </div>
                 </div>

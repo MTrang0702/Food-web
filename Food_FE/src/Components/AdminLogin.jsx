@@ -7,6 +7,7 @@ const AdminLogin = ({ setIsLogin }) => {
   localStorage.clear();
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false); // bật/tắt hiện mật khẩu
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -39,42 +40,57 @@ const AdminLogin = ({ setIsLogin }) => {
     fetchData();
   };
   return (
-    <div className="flex justify-center items-center h-screen">
-      <div className="bg-white rounded-2xl shadow-2xl flex flex-col items-center w-full md:w-1/3 max-w-4xl transition duration-1000 ease-out pt-5">
-        <h2 className="p-3 text-3xl font-bold text-pink-400">Hello Admin</h2>
-        <div className="inline-block border-[1px] justify-center w-20 border-blue-400 border-solid"></div>
-        <h3 className="text-xl font-semibold text-blue-400 pt-2">Sign In!</h3>
+    <div
+      className="flex justify-center items-center h-screen bg-cover bg-center"
+      style={{
+        backgroundImage: 'url("hinhanhquan/ha5.jpg")',
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
+      <div className="bg-[#F7F0E8] rounded-2xl shadow-2xl flex flex-col items-center w-full md:w-1/3 max-w-4xl transition duration-1000 ease-in pt-5 px-4">
+        <div className="space-y-1 text-center pt-3 px-3">
+          <h2 className="text-3xl font-bold text-red-800">XIN CHÀO ADMIN</h2>
+          <h3 className="text-l font-semibold text-black">
+            Đăng nhập để tiếp tục
+          </h3>
+        </div>
+        <div className="inline-block border-[1px] justify-center w-20 border-orange-400 border-solid mb-6 mt-2"></div>
         <form
           onSubmit={handleSubmit}
-          className="flex flex-col items-center justify-center"
+          className="flex flex-col items-center justify-center w-full"
         >
           <input
             type="email"
-            className="rounded-2xl px-2 py-1 w-4/5 md:w-full border-[1px] border-blue-400 m-1 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
+            className="rounded-2xl px-2 py-1 w-4/5 md:w-full border-[1px] border-orange-300 m-1 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
             placeholder="Email"
             value={loginEmail}
             onChange={(e) => setLoginEmail(e.target.value)}
           />
-          <input
-            type="password"
-            className="rounded-2xl px-2 py-1 w-4/5 md:w-full border-[1px] border-blue-400 m-1 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
-            placeholder="Password"
-            value={loginPassword}
-            onChange={(e) => setLoginPassword(e.target.value)}
-          />
-          <button className="rounded-2xl m-2 text-white bg-blue-400 w-2/5 px-4 py-2 shadow-md hover:text-blue-400 hover:bg-white transition duration-200 ease-in">
-            Sign In
+          <div className="relative w-4/5 md:w-full m-1">
+            <input
+              type={showPassword ? "text" : "password"}
+              className="rounded-2xl px-2 py-1 w-full border-[1px] border-orange-300 pr-14 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
+              placeholder="Password"
+              value={loginPassword}
+              onChange={(e) => setLoginPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-orange-600 font-medium"
+              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            >
+              {showPassword ? "Ẩn" : "Hiện"}
+            </button>
+          </div>
+          <button className="rounded-2xl mt-4 text-orange-600 bg-white w-4/5 md:w-full px-4 py-2 shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in">
+            Đăng nhập
           </button>
         </form>
-        <div className="inline-block border-[1px] justify-center w-20 border-blue-400 border-solid"></div>
-        <p className="text-blue-400 mt-4 text-sm">
+        <p className="text-black mt-4 mb-4 text-sm">
           Đăng nhập tư cách quản trị viên
-        </p>
-        <p
-          className="text-blue-400 mb-4 text-sm font-medium cursor-pointer"
-          onClick={() => setIsLogin(false)}
-        >
-          Create a New Account?
         </p>
       </div>
     </div>

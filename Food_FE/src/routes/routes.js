@@ -36,6 +36,7 @@ import TypeFood from "../Pages/Admin/AdminTypes/AdminTypes";
 import OrdersManagerment from "../Pages/Admin/Donhang/OrdersManagerment";
 import UserTable from "../Pages/Admin/Accounts/UserTable";
 import ProtectedRoute from "./ProtectedRoute";
+import RequireAuth from "./RequireAuth";
 import PageLayout from "../Layouts/Layouts";
 
 const Loading = () => <p className="suspense_loading">Đang tải...</p>;
@@ -58,7 +59,14 @@ function Router() {
         { path: PATH_NEWS, element: <News /> },
         { path: PATH_NEWS_DETAIL, element: <NewsDetail /> },
         { path: PATH_DETAIL, element: <ProductDetail /> },
-        { path: PATH_PROFILE, element: <Profile /> },
+        {
+          path: PATH_PROFILE,
+          element: (
+            <RequireAuth>
+              <Profile />
+            </RequireAuth>
+          ),
+        },
         { path: PATH_STORES, element: <Stores /> },
         { path: PATH_CONTACT, element: <Contact /> },
         { path: PATH_FAVORITES, element: <Favorites /> },

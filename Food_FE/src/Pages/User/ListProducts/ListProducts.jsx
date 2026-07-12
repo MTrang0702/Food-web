@@ -128,13 +128,13 @@ const ListProduct = () => {
                       <>
                         <button
                           onClick={() => onClickDetail(product)}
-                          className="whitespace-nowrap flex-1 hover:text-white hover:border-[#d81b60] hover:bg-[#d81b60] inline-block text-[12px] leading-5 border-[1px] border-solid border-[#d68c5c] py-2 px-3 rounded-[5px] text-[#d68c5c] uppercase transition"
+                          className="whitespace-nowrap flex-1 text-orange-600 bg-white border-[1px] border-solid border-orange-400 hover:text-white hover:bg-orange-600 inline-block text-[12px] leading-5 py-2 px-3 rounded-[5px] uppercase transition"
                         >
                           Chi tiết
                         </button>
                         <button
                           onClick={() => onBuynow(product)}
-                          className="whitespace-nowrap flex-1 hover:text-white hover:border-[#d81b60] hover:bg-[#d81b60] inline-block text-[12px] leading-5 border-[1px] border-solid border-[#d68c5c] py-2 px-3 rounded-[5px] text-[#d68c5c] uppercase transition"
+                          className="whitespace-nowrap flex-1 text-orange-600 bg-white border-[1px] border-solid border-orange-400 hover:text-white hover:bg-orange-600 inline-block text-[12px] leading-5 py-2 px-3 rounded-[5px] uppercase transition"
                         >
                           Mua ngay
                         </button>

@@ -7,6 +7,7 @@ import { productImageUrl } from "../../Components/Common/imageUrl";
 import { formatCurrencyVND } from "../../Components/Common/finance";
 import ProductComments from "../../Components/Product/ProductComments";
 
+
 const SIZES = [
   { label: "S", extra: 0 },
   { label: "M", extra: 6000 },
@@ -93,7 +94,7 @@ const ProductDetail = () => {
             </h1>
           </div>
           <section className="text-gray-700 body-font overflow-hidden bg-white rounded-xl">
-            <div className="nav-link py-3 px-4 text-highlands-red text-sm flex gap-1">
+            <div className="nav-link py-3 px-4 text-mintra-red text-sm flex gap-1">
               <NavLink to="/list-products">Thực đơn</NavLink>
               <p className="text-black">\ {newdata.tensp}</p>
             </div>
@@ -119,8 +120,8 @@ const ProductDetail = () => {
                       aria-label="Yêu thích"
                       className={`h-10 w-10 rounded-full grid place-items-center border transition text-xl ${
                         isFavorite(product.idsp)
-                          ? "text-highlands-red border-highlands-red"
-                          : "text-gray-400 border-gray-300 hover:text-highlands-red"
+                          ? "text-mintra-header border-mintra-header"
+                          : "text-gray-400 border-gray-300 hover:text-mintra-header"
                       }`}
                     >
                       {isFavorite(product.idsp) ? "♥" : "♡"}
@@ -143,8 +144,8 @@ const ProductDetail = () => {
                           onClick={() => setSize(s.label)}
                           className={`px-4 py-2 rounded-lg border text-sm font-bold transition ${
                             size === s.label
-                              ? "bg-highlands-red text-white border-highlands-red"
-                              : "bg-white border-gray-300 hover:border-highlands-red"
+                              ? "bg-mintra-red text-white border-mintra-red"
+                              : "bg-white border-gray-300 hover:border-mintra-red"
                           }`}
                         >
                           {s.label}
@@ -171,8 +172,8 @@ const ProductDetail = () => {
                           onClick={() => toggleTopping(t.name)}
                           className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition ${
                             selectedToppings.includes(t.name)
-                              ? "bg-highlands-tan border-highlands-red text-highlands-red"
-                              : "bg-white border-gray-300 hover:border-highlands-red"
+                              ? "bg-mintra-tan border-mintra-red text-mintra-red"
+                              : "bg-white border-gray-300 hover:border-mintra-red"
                           }`}
                         >
                           {t.name} +{(t.price / 1000).toFixed(0)}k
@@ -192,7 +193,7 @@ const ProductDetail = () => {
                       onChange={(e) => setNote(e.target.value)}
                       rows={2}
                       placeholder="VD: Ít đường, ít đá, giao giờ trưa..."
-                      className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-highlands-red/40"
+                      className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-mintra-red/40"
                     />
                   </div>
 
@@ -206,7 +207,7 @@ const ProductDetail = () => {
                       >
                         -
                       </button>
-                      <span className="quantity-value px-3">{quantity}</span>
+                      <span className="quantity-value px-3 text-red-600 font-bold">{quantity}</span>
                       <button
                         className="quantity-button rounded-r-md bg-gray-200 hover:bg-gray-300 px-3 py-1"
                         onClick={increment}
@@ -234,7 +235,7 @@ const ProductDetail = () => {
                       ) : (
                         <button
                           onClick={addToCart}
-                          className="flex ml-auto text-white bg-highlands-red border-0 py-2 px-6 focus:outline-none hover:bg-highlands-red2 rounded"
+                          className="flex ml-auto text-white bg-mintra-red border-0 py-2 px-6 focus:outline-none hover:bg-mintra-red2 rounded"
                         >
                           Thêm vào giỏ
                         </button>

@@ -77,7 +77,7 @@ module.exports = {
         const token = jwt.sign(
           { idnguoidung: user.idnguoidung, role: user.role, ten: user.ten },
           process.env.JWT_SECRET || "your_jwt_secret",
-          { expiresIn: "1h" }
+          { expiresIn: "7d" } // token sống dài; phiên thực tế do idle-timeout 1h ở FE quyết định
         );
         res.status(200).json({ token, Name, role });
       }
@@ -225,6 +225,8 @@ LEFT JOIN type tp ON sp.idType = tp.idType;
     });
   },
   updateProduct: (req, res) => {
+    console.log("AdminController.updateProduct req.body:", req.body);
+    console.log("AdminController.updateProduct req.file:", req.file);
     const { idsp } = req.params;
     const { tensp, soluong, idType, giaban, motasanpham, thuonghieu } =
       req.body;

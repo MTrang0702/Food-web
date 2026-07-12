@@ -1,9 +1,6 @@
-import React, { useMemo, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../../Context/CartContext";
-
-const LOGO_URL =
-  "https://www.highlandscoffee.com.vn/vnt_upload/weblink/red_BG_logo800.png";
 
 // Icon giỏ hàng kèm badge số lượng
 function CartLink({ count, className = "" }) {
@@ -28,7 +25,7 @@ function CartLink({ count, className = "" }) {
         />
       </svg>
       {count > 0 && (
-        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-highlands-gold text-highlands-ink text-[10px] font-bold leading-none">
+        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-mintra-gold text-mintra-ink text-[10px] font-bold leading-none">
           {count > 99 ? "99+" : count}
         </span>
       )}
@@ -37,36 +34,60 @@ function CartLink({ count, className = "" }) {
 }
 
 export default function Navbar() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(Boolean(localStorage.getItem("token")));
   const { cart } = useCart();
   const cartCount = useMemo(
     () => cart.reduce((total, item) => total + item.quantity, 0),
     [cart]
   );
 
+  useEffect(() => {
+    setLoggedIn(Boolean(localStorage.getItem("token")));
+  }, [location.pathname]);
+
   const navLeft = useMemo(
     () => [
+      { label: "TRANG CHỦ", to: "/" },
       { label: "THỰC ĐƠN", to: "/list-products" },
-      { label: "VỀ HIGHLANDS", to: "/about" },
+      { label: "VỀ MINTRA", to: "/about" },
       { label: "CỬA HÀNG", to: "/stores" },
       { label: "TIN TỨC", to: "/news" },
     ],
     []
   );
 
-  const navRight = useMemo(
-    () => [
-      { label: "GIAO HÀNG", to: "/cart" },
-    ],
-    []
-  );
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    localStorage.removeItem("Name");
+    localStorage.removeItem("idnguoidung");
+    setLoggedIn(false);
+    navigate("/");
+  };
+
+  const navRight = useMemo(() => {
+    if (loggedIn) {
+      return [
+        { label: "TÀI KHOẢN", to: "/profile" },
+        { label: "ĐĂNG XUẤT", onClick: handleLogout },
+      ];
+    }
+
+    return [
+      { label: "ĐĂNG NHẬP", to: "/Login" },
+      { label: "ĐĂNG KÝ", to: "/register" },
+    ];
+  }, [loggedIn]);
 
   const navAll = useMemo(() => [...navLeft, ...navRight], [navLeft, navRight]);
 
   const desktopLinkClass = ({ isActive }) =>
     [
       "px-3 py-2 text-xs font-semibold tracking-wider uppercase text-white/90 hover:text-white transition relative",
-      isActive ? "!text-highlands-headerGold after:content-[''] after:absolute after:left-3 after:right-3 after:-bottom-1 after:h-[2px] after:bg-highlands-headerGold" : "",
+      isActive ? "!text-mintra-headerGold after:content-[''] after:absolute after:left-3 after:right-3 after:-bottom-1 after:h-[2px] after:bg-mintra-headerGold" : "",
     ].join(" ");
 
   const mobileLinkClass = ({ isActive }) =>
@@ -76,9 +97,9 @@ export default function Navbar() {
     ].join(" ");
 
   return (
-    <header className="relative z-50 select-none">
+    <header className="sticky top-0 z-50 select-none">
       {/* Top bar */}
-      <div className="bg-highlands-header">
+      <div className="bg-mintra-header">
         <div className="hl-container relative h-[72px] flex items-center">
           {/* Mobile: flags + cart */}
           <div className="flex items-center gap-2 md:hidden">
@@ -107,7 +128,7 @@ export default function Navbar() {
             <CartLink count={cartCount} />
           </div>
 
-          {/* Desktop: left nav */}
+          {/* Desktop: left nav including home link */}
           <nav className="hidden md:flex items-center">
             {navLeft.map((it) => (
               <NavLink key={it.to} to={it.to} className={desktopLinkClass}>
@@ -116,26 +137,24 @@ export default function Navbar() {
             ))}
           </nav>
 
-          {/* Center logo */}
-          <Link
-            to="/"
-            className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center"
-            aria-label="FoodWeb"
-          >
-            <img
-              src={LOGO_URL}
-              alt="Highlands Coffee"
-              className="h-12 md:h-[52px] w-auto"
-            />
-          </Link>
-
           {/* Desktop: right nav + flags */}
           <div className="hidden md:flex items-center ml-auto">
-            {navRight.map((it) => (
-              <NavLink key={it.to} to={it.to} className={desktopLinkClass}>
-                {it.label}
-              </NavLink>
-            ))}
+            {navRight.map((it, index) =>
+              it.onClick ? (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={it.onClick}
+                  className={desktopLinkClass({ isActive: false })}
+                >
+                  {it.label}
+                </button>
+              ) : (
+                <NavLink key={it.to} to={it.to} className={desktopLinkClass}>
+                  {it.label}
+                </NavLink>
+              )
+            )}
             <CartLink count={cartCount} className="ml-2" />
             <div className="ml-3 flex items-center gap-2">
               <button
@@ -183,7 +202,7 @@ export default function Navbar() {
 
       {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="md:hidden bg-highlands-header border-t border-white/10">
+        <div className="md:hidden bg-mintra-header border-t border-white/10">
           <div className="hl-container py-4">
             <div className="grid gap-2">
               {navAll.map((it) => (

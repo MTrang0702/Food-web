@@ -4,9 +4,8 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Giữ nguyên tên key "highlands" để không phải sửa class trong components,
-        // nhưng giá trị đã đổi sang bảng màu đồ ngọt (hồng dâu / kem / chocolate / caramel).
-        highlands: {
+        // Bảng màu thương hiệu MINTRA (hồng dâu / kem / chocolate / caramel).
+        mintra: {
           red:    "#C2185B", // hồng dâu đậm (màu chủ đạo)
           red2:   "#D81B60", // hồng dâu tươi (hover/CTA)
           red3:   "#9C1349", // hồng dâu trầm
@@ -17,9 +16,9 @@ module.exports = {
           gold:   "#E8A87C", // caramel sáng
           gold2:  "#D68C5C", // caramel đậm
           tan:    "#FAD4E0", // hồng pastel
-          // Màu gốc Highlands — chỉ dùng cho thanh header trên cùng
-          header:     "#8B1E1E", // đỏ Highlands gốc
-          headerGold: "#CC9554", // vàng gold gốc (accent active)
+          // Màu nhấn — dùng cho thanh header trên cùng
+          header:     "#8B1E1E", // đỏ đậm
+          headerGold: "#CC9554", // vàng gold (accent active)
         },
       },
       fontFamily: {

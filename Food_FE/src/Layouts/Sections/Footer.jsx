@@ -1,8 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-const FOOTER_LOGO =
-  "https://www.highlandscoffee.com.vn/vnt_upload/weblink/ftlogo.png";
 const ICON_FB =
   "https://www.highlandscoffee.com.vn/vnt_upload/File/Image/isoc1.png";
 const ICON_IG =
@@ -14,18 +12,15 @@ const ICON_YOUTUBE =
 
 export default function Footer() {
   return (
-    <footer className="bg-highlands-red text-white">
+    <footer className="bg-mintra-header text-white">
       <div className="hl-container py-14 md:py-16 grid gap-10 md:grid-cols-3 items-start">
-        {/* Logo + copyright */}
+        {/* Tên thương hiệu + copyright */}
         <div className="flex flex-col items-start">
-          <img
-            src={FOOTER_LOGO}
-            alt="Highlands Coffee"
-            className="h-12 w-auto"
-            loading="lazy"
-          />
+          <span className="text-3xl font-bold tracking-wide text-white">
+            MINTRA
+          </span>
           <div className="mt-6 text-xs text-white/70">
-            {"\u00A9"} {new Date().getFullYear()} Highlands Coffee. All rights reserved.
+            {"\u00A9"} {new Date().getFullYear()} MINTRA. All rights reserved.
           </div>
         </div>
 
@@ -33,7 +28,7 @@ export default function Footer() {
         <div className="grid grid-cols-2 gap-8">
           <div>
             <div className="text-xs font-bold tracking-widest uppercase text-white/90">
-              {"V\u1ec1 Highlands"}
+              {"V\u1ec1 MINTRA"}
             </div>
             <ul className="mt-3 space-y-2 text-sm text-white/85">
               <li>

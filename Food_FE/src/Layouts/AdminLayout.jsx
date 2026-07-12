@@ -5,9 +5,9 @@ import SideBarAdmin from "./Sections/SideBarAdmin";
 
 export default function AdminLayout() {
   return (
-    <main className="min-h-screen bg-highlands-cream flex">
+    <main className="min-h-screen bg-[#F2E7D6] flex">
       <SideBarAdmin />
-      <div className="flex-1 p-6">
+      <div className="flex-1">
         <Outlet />
       </div>
     </main>

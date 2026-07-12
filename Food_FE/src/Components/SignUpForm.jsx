@@ -5,14 +5,26 @@ const SignUpForm = ({ setIsLogin }) => {
   const [registerName, setRegisterName] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
   const [registerPassword, setRegisterPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false); // bật/tắt hiện mật khẩu
+  const [error, setError] = useState(""); // thông báo lỗi hiển thị ngay trên form
   // const [registerAvatar, setRegisterAvatar] = useState(null); // Updated to hold file object
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
+    setError(""); // xoá lỗi cũ trước mỗi lần đăng ký
 
     // Basic validation example (you can expand this as needed)
     if (!registerName || !registerEmail || !registerPassword) {
-      alert("Please fill out all required fields.");
+      setError("Vui lòng điền đầy đủ thông tin.");
+      return;
+    }
+
+    if (
+      registerPassword.length < 8 ||
+      !/[a-zA-Z]/.test(registerPassword) ||
+      !/[0-9]/.test(registerPassword)
+    ) {
+      setError("Mật khẩu phải có ít nhất 8 ký tự, bao gồm cả chữ và số.");
       return;
     }
 
@@ -25,29 +37,37 @@ const SignUpForm = ({ setIsLogin }) => {
       });
 
       console.log("Đăng ký thành công:", response.data);
+
+      // Reset các ô nhập sau khi đăng ký thành công
+      setRegisterName("");
+      setRegisterEmail("");
+      setRegisterPassword("");
+
       setIsLogin(true); // Chuyển đến trang đăng nhập sau khi đăng ký thành công
     } catch (error) {
-      console.error("Lỗi khi đăng ký:", error.response.data);
-      alert("Lỗi khi đăng ký:", error.response.data);
+      console.error("Lỗi khi đăng ký:", error.response?.data);
+      const data = error.response?.data;
+      const msg =
+        typeof data === "string"
+          ? data
+          : data?.message || "Đăng ký thất bại, vui lòng thử lại.";
+      setError(msg);
     }
-
-    // Reset form fields after submission
-    setRegisterName("");
-    setRegisterEmail("");
-    setRegisterPassword("");
   };
 
   return (
-    <div className="bg-blue-400 text-black rounded-2xl shadow-2xl  flex flex-col w-full md:w-1/3 items-center max-w-4xl transition duration-1000 ease-in">
-      <h2 className="p-3 text-3xl font-bold text-white">Hello</h2>
-      <div className="inline-block border-[1px] justify-center w-20 border-white border-solid"></div>
-      <h3 className="text-xl font-semibold text-white pt-2">Create Account!</h3>
+    <div className="bg-[#F7F0E8] rounded-2xl shadow-2xl flex flex-col w-full md:w-1/3 items-center max-w-4xl transition duration-1000 ease-in">
+      <div className="space-y-1 text-center pt-3 px-3">
+        <h2 className="text-3xl font-bold text-red-800">XIN CHÀO</h2>
+        <h3 className="text-l font-semibold text-black">Tạo tài khoản để bắt đầu</h3>
+      </div>
+      <div className="inline-block border-[1px] justify-center w-20 border-orange-400 border-solid mb-6"></div>
 
       <form onSubmit={handleRegisterSubmit} className="w-full px-4">
         {/* Inputs */}
         <input
           type="text"
-          className="rounded-2xl px-3 py-2 w-full border-[1px] border-blue-400 my-2 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
+          className="rounded-2xl px-3 py-2 w-full border-[1px] border-orange-300 my-2 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
           placeholder="Name"
           value={registerName}
           onChange={(e) => setRegisterName(e.target.value)}
@@ -55,20 +75,30 @@ const SignUpForm = ({ setIsLogin }) => {
         />
         <input
           type="email"
-          className="rounded-2xl px-3 py-2 w-full border-[1px] border-blue-400 my-2 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
+          className="rounded-2xl px-3 py-2 w-full border-[1px] border-orange-300 my-2 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
           placeholder="Email"
           value={registerEmail}
           onChange={(e) => setRegisterEmail(e.target.value)}
           required
         />
-        <input
-          type="password"
-          className="rounded-2xl px-3 py-2 w-full border-[1px] border-blue-400 my-2 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
-          placeholder="Password"
-          value={registerPassword}
-          onChange={(e) => setRegisterPassword(e.target.value)}
-          required
-        />
+        <div className="relative w-full my-2">
+          <input
+            type={showPassword ? "text" : "password"}
+            className="rounded-2xl px-3 py-2 w-full border-[1px] border-orange-300 pr-14 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
+            placeholder="Password"
+            value={registerPassword}
+            onChange={(e) => setRegisterPassword(e.target.value)}
+            required
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-orange-600 font-medium"
+            aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+          >
+            {showPassword ? "Ẩn" : "Hiện"}
+          </button>
+        </div>
         {/* <input
           type="file" // Change input type to file
           accept=".jpg,.jpeg,.png" // Specify accepted file types if needed
@@ -78,18 +108,23 @@ const SignUpForm = ({ setIsLogin }) => {
         /> */}
         <button
           type="submit"
-          className="rounded-2xl mt-4 text-blue-400 bg-white w-full px-4 py-2 shadow-md hover:text-white hover:bg-blue-400 transition duration-200 ease-in"
+          className="rounded-2xl mt-4 text-orange-600 bg-white w-full px-4 py-2 shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in"
         >
-          Sign Up
+          Đăng ký ngay
         </button>
+        {error && (
+          <p className="text-red-600 text-sm font-medium mt-3 text-center">
+            {error}
+          </p>
+        )}
       </form>
 
-      <p className="text-white mt-4 text-sm">Already have an account?</p>
+      <p className="text-black mt-4 text-sm">Đã có tài khoản?</p>
       <p
-        className="text-white mb-4 text-sm font-medium cursor-pointer"
+        className="text-orange-600 mb-4 text-sm font-medium cursor-pointer"
         onClick={() => setIsLogin(true)}
       >
-        Sign In to your Account?
+        Đăng nhập
       </p>
     </div>
   );

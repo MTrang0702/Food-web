@@ -19,12 +19,12 @@ export default function Contact() {
     <div>
       <section className="hl-hero">
         <div className="hl-container py-14 md:py-20 text-white">
-          <div className="hl-eyebrow text-highlands-gold">Liên hệ</div>
-          <h1 className="mt-2 font-display text-4xl md:text-5xl font-bold text-highlands-gold">
+          <div className="hl-eyebrow text-mintra-gold">Liên hệ</div>
+          <h1 className="mt-2 font-display text-4xl md:text-5xl font-bold text-mintra-gold">
             CHÚNG TÔI LUÔN LẮNG NGHE BẠN
           </h1>
           <p className="mt-2 max-w-xl text-white/85">
-            Gửi câu hỏi, góp ý hay nhu cầu hợp tác – đội ngũ FoodWeb sẽ phản hồi trong vòng 24h.
+            Gửi câu hỏi, góp ý hay nhu cầu hợp tác – đội ngũ MINTRA sẽ phản hồi trong vòng 24h.
           </p>
         </div>
       </section>
@@ -35,34 +35,34 @@ export default function Contact() {
           <div className="space-y-5">
             <div className="hl-card p-5">
               <div className="hl-eyebrow">Văn phòng chính</div>
-              <div className="mt-1 font-display text-xl font-bold text-highlands-brown">
-                FoodWeb Headquarters
+              <div className="mt-1 font-display text-xl font-bold text-mintra-brown">
+                MINTRA Headquarters
               </div>
-              <p className="mt-2 text-sm text-highlands-ink/80">
+              <p className="mt-2 text-sm text-mintra-ink/80">
                 Số 1 Đại Cồ Việt, phường Bách Khoa, quận Hai Bà Trưng, Hà Nội
               </p>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="hl-card p-5">
-                <div className="text-xs text-highlands-gold2 font-bold">Hotline</div>
-                <a className="mt-1 block font-bold text-highlands-red" href="tel:19001755">
+                <div className="text-xs text-mintra-gold2 font-bold">Hotline</div>
+                <a className="mt-1 block font-bold text-red-600" href="tel:19001755">
                   1900 1755
                 </a>
               </div>
               <div className="hl-card p-5">
-                <div className="text-xs text-highlands-gold2 font-bold">Email</div>
-                <a className="mt-1 block font-bold text-highlands-red break-all" href="mailto:support@foodweb.vn">
-                  support@foodweb.vn
+                <div className="text-xs text-mintra-gold2 font-bold">Email</div>
+                <a className="mt-1 block font-bold text-mintra-red break-all" href="mailto:support@mintra.vn">
+                  support@mintra.vn
                 </a>
               </div>
               <div className="hl-card p-5">
-                <div className="text-xs text-highlands-gold2 font-bold">Giờ làm việc</div>
-                <div className="mt-1 text-sm font-semibold text-highlands-brown">07:00 – 22:30</div>
+                <div className="text-xs text-mintra-gold2 font-bold">Giờ làm việc</div>
+                <div className="mt-1 text-sm font-semibold text-mintra-brown">07:00 – 22:30</div>
               </div>
               <div className="hl-card p-5">
-                <div className="text-xs text-highlands-gold2 font-bold">Fanpage</div>
-                <a className="mt-1 block font-bold text-highlands-red" href="https://www.facebook.com/" target="_blank" rel="noreferrer">
-                  fb.com/FoodWeb
+                <div className="text-xs text-mintra-gold2 font-bold">Fanpage</div>
+                <a className="mt-1 block font-bold text-mintra-red" href="https://www.facebook.com/" target="_blank" rel="noreferrer">
+                  fb.com/MINTRA
                 </a>
               </div>
             </div>
@@ -70,18 +70,18 @@ export default function Contact() {
 
           {/* Form */}
           <form onSubmit={onSubmit} className="hl-card p-6 space-y-4">
-            <h2 className="font-display text-2xl font-bold text-highlands-brown">Gửi tin nhắn cho chúng tôi</h2>
+            <h2 className="font-display text-2xl font-bold text-mintra-brown">Gửi tin nhắn cho chúng tôi</h2>
 
             <div className="grid sm:grid-cols-2 gap-4">
               <label className="block">
-                <span className="text-xs font-semibold text-highlands-brown">Họ và tên *</span>
+                <span className="text-xs font-semibold text-mintra-brown">Họ và tên *</span>
                 <input
                   required name="name" value={form.name} onChange={onChange}
                   className="hl-input mt-1" placeholder="Nguyễn Văn A"
                 />
               </label>
               <label className="block">
-                <span className="text-xs font-semibold text-highlands-brown">Email *</span>
+                <span className="text-xs font-semibold text-mintra-brown">Email *</span>
                 <input
                   required type="email" name="email" value={form.email} onChange={onChange}
                   className="hl-input mt-1" placeholder="email@example.com"
@@ -90,7 +90,7 @@ export default function Contact() {
             </div>
 
             <label className="block">
-              <span className="text-xs font-semibold text-highlands-brown">Chủ đề</span>
+              <span className="text-xs font-semibold text-mintra-brown">Chủ đề</span>
               <input
                 name="subject" value={form.subject} onChange={onChange}
                 className="hl-input mt-1" placeholder="Tôi muốn góp ý về..."
@@ -98,7 +98,7 @@ export default function Contact() {
             </label>
 
             <label className="block">
-              <span className="text-xs font-semibold text-highlands-brown">Nội dung *</span>
+              <span className="text-xs font-semibold text-mintra-brown">Nội dung *</span>
               <textarea
                 required rows={5} name="message" value={form.message} onChange={onChange}
                 className="hl-input mt-1 rounded-2xl" placeholder="Nhập nội dung..."

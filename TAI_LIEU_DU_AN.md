@@ -92,11 +92,14 @@ mysql -u root -p < Food_Be/database_full_export.sql
 
 ## 4. Tài khoản mẫu
 
-| Vai trò | Email | Mật khẩu | Đăng nhập tại |
-|---------|-------|----------|---------------|
-| **Admin** | `adminadmin@gmail.com` | `123` | `/adminLogin` |
-| **Khách** | `customer1@gmail.com` | `123` | `/login` |
-
+| Vai trò   | Email                  | Mật khẩu    | Đăng nhập tại |
+|-----------|------------------------|-------------|---------------|
+| Admin     | adminadmin@gmail.com   | admin123    | /adminLogin   |
+| Khách 01  | customer1@gmail.com    | customer1   | /Login        |
+| Khách 02  | customer2@gmail.com    | customer2   | /Login        |
+| Khách 03  | customer3@gmail.com    | customer3   | /Login        |
+| Khách 04  | customer4@gmail.com    | customer4   | /Login        |
+| Khách 05  | customer5@gmail.com    | customer5   | /Login        |
 ---
 
 ## 5. Cơ sở dữ liệu — 10 bảng

@@ -1,7 +1,7 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 
-const STORE_IMG = "https://www.highlandscoffee.com.vn/vnt_upload/home/1_1.jpg";
+const STORE_IMG = "/hinhanhquan/ha6.jpg";
 
 export default function StoreCallout() {
   return (
@@ -11,17 +11,17 @@ export default function StoreCallout() {
         <div className="bg-[#fffbf4]">
           <div className="hl-container py-12 lg:py-16 flex items-center justify-center h-full text-center">
             <div className="max-w-xl mx-auto">
-              <h2 className="text-2xl sm:text-3xl font-bold text-highlands-brown leading-tight">
-                Cửa Hàng
+              <h2 className="text-2xl sm:text-3xl font-bold text-mintra-brown leading-tight">
+                Cửa hàng
                 <br />
-                Highlands Gần Bạn
+                MINTRA gần bạn
               </h2>
-              <p className="mt-3 text-highlands-ink/75 text-sm sm:text-base">
-                Bên ở đâu, có Highlands ở đó!
+              <p className="mt-3 text-mintra-ink/75 text-sm sm:text-base">
+                Bạn ở đâu, có MINTRA ở đó!
               </p>
 
               <div className="mt-6">
-                <NavLink to="/stores" className="hl-btn-outline">
+                <NavLink to="/stores" className="hl-btn-outline border-mintra-header text-mintra-header hover:bg-mintra-header hover:text-white">
                   KHÁM PHÁ NGAY
                 </NavLink>
               </div>

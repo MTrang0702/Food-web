@@ -61,35 +61,34 @@ const AdminTypes = () => {
     }
   };
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h2 className="text-2xl font-semibold mb-4">Quản lý Types</h2>
-      <div className="flex space-x-2 mb-3">
+    <div className="bg-white min-h-screen px-8 py-8">
+      <div className="flex items-center space-x-2 mb-3">
         <input
           type="text"
           value={newType}
           onChange={(e) => setNewType(e.target.value)}
-          placeholder="Enter new type"
-          className="px-4 py-2 border rounded-md focus:outline-none focus:ring focus:border-blue-300 w-full"
+          placeholder="Nhập loại mới"
+          className="px-4 py-1.5 border-2 border-gray-300 rounded-md w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
         />
         <button
-          className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600"
+          className="bg-white border border-orange-600 text-orange-600 px-4 py-1.5 rounded-md font-bold transition-colors hover:bg-orange-600 hover:text-white"
           onClick={handleAddType}
         >
-          Add Type
+          Thêm
         </button>
       </div>
       <div className="overflow-x-auto mb-4">
         <table className="min-w-full bg-white border border-gray-300 rounded-md">
-          <thead className="bg-gray-100">
+          <thead className="bg-gray-300">
             <tr>
-              <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+              <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
                 ID
               </th>
-              <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                Type Name
+              <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
+                Tên loại
               </th>
-              <th className="px-6 py-3 border-b text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
-                Actions
+              <th className="px-6 py-3 border-b text-left text-xs font-bold text-black uppercase tracking-wider">
+                Hành động
               </th>
             </tr>
           </thead>
@@ -117,32 +116,32 @@ const AdminTypes = () => {
                   {editType && editType.idType === type.idType ? (
                     <>
                       <button
-                        className="bg-green-500 text-white px-3 py-1 rounded-md hover:bg-green-600"
+                        className="bg-white border border-green-600 text-green-600 px-3 py-1 rounded-md font-bold transition-colors hover:bg-green-600 hover:text-white"
                         onClick={handleUpdateType}
                       >
-                        Update
+                        Cập nhật
                       </button>
                       <button
-                        className="bg-gray-500 text-white px-3 py-1 rounded-md hover:bg-gray-600"
+                        className="bg-white border border-gray-300 text-gray-700 px-3 py-1 rounded-md font-bold transition-colors hover:bg-gray-100"
                         onClick={() => setEditType(null)}
                       >
-                        Cancel
+                        Hủy
                       </button>
                     </>
                   ) : (
                     <>
                       <button
-                        className="bg-yellow-500 text-white px-3 py-1 rounded-md hover:bg-yellow-600"
+                        className="bg-white border border-blue-600 text-blue-600 px-3 py-1 rounded-md font-bold transition-colors hover:bg-blue-600 hover:text-white"
                         onClick={() => handleEditType(type)}
                       >
-                        Edit
+                        Sửa
                       </button>
 
                       <button
-                        className="bg-red-500 text-white px-3 py-1 rounded-md hover:bg-red-600"
+                        className="bg-white border border-red-600 text-red-600 px-3 py-1 rounded-md font-bold transition-colors hover:bg-red-600 hover:text-white"
                         onClick={() => handleDeleteType(type.idType)}
                       >
-                        Delete
+                        Xóa
                       </button>
                     </>
                   )}

@@ -45,13 +45,10 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
 
   return (
     <div className="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-gray-800 bg-opacity-50 ">
-      <div className="bg-white p-8 rounded-md shadow-md w-full md:w-4/5 lg:w-3/4 xl:w-2/3 ">
-        <button onClick={closeForm} className="py-2">
-          x
-        </button>
+      <div className="bg-white p-8 rounded-md shadow-md w-full md:w-4/5 lg:w-3/4 xl:w-2/3 max-h-[90vh] overflow-y-auto">
         <form
           onSubmit={handleSubmit}
-          className="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4 overflow-y-auto"
+          className="bg-white rounded px-2 pt-2 pb-2 overflow-y-auto"
         >
           <div className="mb-4">
             <label
@@ -65,7 +62,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               name="email"
               value={formData.email}
               onChange={handleChange}
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
               required
             />
           </div>
@@ -81,7 +78,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               name="password"
               value={formData.password}
               onChange={handleChange}
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
               required
             />
           </div>
@@ -97,7 +94,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               name="ten"
               value={formData.ten}
               onChange={handleChange}
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
               required
             />
           </div>
@@ -113,7 +110,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               name="tuoi"
               value={formData.tuoi}
               onChange={handleChange}
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
             />
           </div>
           <div className="mb-4">
@@ -127,7 +124,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               name="gioitinh"
               value={formData.gioitinh}
               onChange={handleChange}
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
             >
               <option value="Nam">Nam</option>
               <option value="Nữ">Nữ</option>
@@ -146,7 +143,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               name="ngaysinh"
               value={formData.ngaysinh}
               onChange={handleChange}
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
             />
           </div>
           <div className="mb-4">
@@ -161,7 +158,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               name="sdt"
               value={formData.sdt}
               onChange={handleChange}
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
             />
           </div>
           <div className="mb-4">
@@ -176,18 +173,25 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               id="role"
               value={formData.role}
               onChange={handleChange}
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
             >
               <option value="Customer">Customer</option>
               <option value="Admin">Admin</option>
             </select>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex justify-end space-x-2">
             <button
               type="submit"
-              className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+              className="bg-white border border-green-600 text-green-600 font-bold py-2 px-4 rounded-md transition-colors hover:bg-green-600 hover:text-white focus:outline-none"
             >
-              Submit
+              Cập nhật
+            </button>
+            <button
+              type="button"
+              onClick={closeForm}
+              className="bg-white border border-gray-300 text-gray-700 font-bold py-2 px-4 rounded-md transition-colors hover:bg-gray-100 focus:outline-none"
+            >
+              Hủy
             </button>
           </div>
         </form>

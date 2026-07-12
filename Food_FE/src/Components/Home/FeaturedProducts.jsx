@@ -53,14 +53,14 @@ export default function FeaturedProducts() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="hl-card p-4 animate-pulse">
-                <div className="aspect-[4/3] bg-highlands-tan/60 rounded-xl" />
-                <div className="h-4 mt-3 bg-highlands-tan/60 rounded w-3/4" />
-                <div className="h-4 mt-2 bg-highlands-tan/60 rounded w-1/2" />
+                <div className="aspect-[4/3] bg-mintra-tan/60 rounded-xl" />
+                <div className="h-4 mt-3 bg-mintra-tan/60 rounded w-3/4" />
+                <div className="h-4 mt-2 bg-mintra-tan/60 rounded w-1/2" />
               </div>
             ))}
           </div>
         ) : featured.length === 0 ? (
-          <div className="text-center py-10 text-highlands-brown/70">
+          <div className="text-center py-10 text-mintra-brown/70">
             Chưa có sản phẩm nào.
           </div>
         ) : (
@@ -85,20 +85,20 @@ export default function FeaturedProducts() {
                     onClick={(e) => { e.stopPropagation(); toggleFavorite(p); }}
                     aria-label="favorite"
                     className={`absolute top-2 right-2 h-8 w-8 rounded-full bg-white/90 text-sm shadow ring-1 ring-black/5 transition hover:scale-110 ${
-                      isFavorite(p.idsp) ? "text-highlands-red" : "text-highlands-brown/60"
+                      isFavorite(p.idsp) ? "text-mintra-red" : "text-mintra-brown/60"
                     }`}
                   >
                     {isFavorite(p.idsp) ? "♥" : "♡"}
                   </button>
                 </div>
                 <div className="p-4">
-                  <h3 className="font-semibold text-sm text-highlands-ink line-clamp-2 h-10">
+                  <h3 className="font-semibold text-sm text-mintra-ink line-clamp-2 h-10">
                     {p.tensp}
                   </h3>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <span className="hl-price">{formatCurrencyVND(p.giaban)}</span>
                     {p.type_name && (
-                      <span className="text-[11px] text-highlands-brown/70 bg-highlands-cream rounded-full px-2 py-0.5">
+                      <span className="text-[11px] text-mintra-brown/70 bg-mintra-cream rounded-full px-2 py-0.5">
                         {p.type_name}
                       </span>
                     )}

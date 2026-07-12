@@ -43,8 +43,8 @@ export default function CategoryGrid() {
             className="hl-card hl-card-hover p-5 text-left"
           >
             <div className="text-3xl">🛎️</div>
-            <div className="mt-2 font-bold text-highlands-brown">Tất cả món</div>
-            <div className="text-xs text-highlands-ink/60">Xem toàn bộ thực đơn</div>
+            <div className="mt-2 font-bold text-mintra-brown">Tất cả món</div>
+            <div className="text-xs text-mintra-ink/60">Xem toàn bộ thực đơn</div>
           </button>
           {types.map((t) => (
             <button
@@ -53,8 +53,8 @@ export default function CategoryGrid() {
               className="hl-card hl-card-hover p-5 text-left"
             >
               <div className="text-3xl">{ICONS[t.type_name] || "🍽️"}</div>
-              <div className="mt-2 font-bold text-highlands-brown">{t.type_name}</div>
-              <div className="text-xs text-highlands-ink/60">Xem mục {t.type_name.toLowerCase()}</div>
+              <div className="mt-2 font-bold text-mintra-brown">{t.type_name}</div>
+              <div className="text-xs text-mintra-ink/60">Xem mục {t.type_name.toLowerCase()}</div>
             </button>
           ))}
         </div>

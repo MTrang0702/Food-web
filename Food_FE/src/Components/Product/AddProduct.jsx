@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axiosInstance from "../../api/axiosConfig";
 
 export default function AddProduct({ close }) {
@@ -12,6 +12,23 @@ export default function AddProduct({ close }) {
     hinhanh: null,
   });
   const [Type, setType] = useState();
+  const [typeOpen, setTypeOpen] = useState(false);
+  const typeRef = useRef(null);
+
+  // Đóng dropdown khi bấm ra ngoài
+  useEffect(() => {
+    const onClickOutside = (e) => {
+      if (typeRef.current && !typeRef.current.contains(e.target)) {
+        setTypeOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
+
+  const selectedType = Type?.find(
+    (t) => String(t.idType) === String(product.idType)
+  );
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -44,12 +61,12 @@ export default function AddProduct({ close }) {
     formData.append("giaban", product.giaban);
     formData.append("motasanpham", product.motasanpham);
     formData.append("thuonghieu", product.thuonghieu);
-    formData.append("hinhanh", product.hinhanh);
+    if (product.hinhanh instanceof File) {
+      formData.append("hinhanh", product.hinhanh);
+    }
 
     try {
-      await axiosInstance.post("/Product", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      await axiosInstance.post("/Product", formData);
       alert("Thêm sản phẩm thành công");
       close();
     } catch (error) {
@@ -71,7 +88,7 @@ export default function AddProduct({ close }) {
             placeholder="Tên sản phẩm"
             value={product.tensp}
             onChange={handleChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
           />
           <input
             type="number"
@@ -79,35 +96,68 @@ export default function AddProduct({ close }) {
             placeholder="Số lượng"
             value={product.soluong}
             onChange={handleChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
           />
-          <select
-            name="idType"
-            value={product.idType}
-            onChange={handleChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
-          >
-            {Type &&
-              Type.map((item) => (
-                <option key={item.idType} value={item.idType}>
-                  {item.type_name} {item.idType}
-                </option>
-              ))}
-          </select>
+          {/* Dropdown loại sản phẩm tùy chỉnh để kiểm soát màu khi di chuột */}
+          <div ref={typeRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setTypeOpen((v) => !v)}
+              className="w-full flex items-center justify-between gap-3 border border-gray-300 rounded-md px-3 py-2 bg-white text-left transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
+            >
+              <span>
+                {selectedType
+                  ? `${selectedType.type_name} ${selectedType.idType}`
+                  : "Chọn loại sản phẩm"}
+              </span>
+              <svg
+                className={`h-4 w-4 shrink-0 transition-transform ${typeOpen ? "rotate-180" : ""}`}
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M6 8l4 4 4-4" />
+              </svg>
+            </button>
+
+            {typeOpen && (
+              <ul className="absolute z-20 mt-1 w-full rounded-md border border-orange-600 bg-white shadow-lg overflow-hidden divide-y divide-orange-600/15">
+                {Type &&
+                  Type.map((item) => (
+                    <li key={item.idType}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProduct({ ...product, idType: String(item.idType) });
+                          setTypeOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 bg-white text-gray-800 transition-colors hover:bg-[#F2E7D6]"
+                      >
+                        {item.type_name} {item.idType}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </div>
           <input
             type="number"
             name="giaban"
             placeholder="Giá bán"
             value={product.giaban}
             onChange={handleChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
           />
           <textarea
             name="motasanpham"
             placeholder="Mô tả sản phẩm"
             value={product.motasanpham}
             onChange={handleChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
           />
           <input
             type="text"
@@ -115,25 +165,25 @@ export default function AddProduct({ close }) {
             placeholder="Thương hiệu"
             value={product.thuonghieu}
             onChange={handleChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
           />
           <input
             type="file"
             name="hinhanh"
             onChange={handleFileChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
           />
           <button
             type="submit"
-            className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600"
+            className="bg-orange-600 text-white px-4 py-2 rounded-md font-bold shadow-md transition-colors hover:bg-orange-700"
           >
             Thêm sản phẩm
           </button>{" "}
           <button
-            className="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600"
+            className="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-md transition-colors hover:bg-gray-100"
             onClick={close}
           >
-            Huy
+            Hủy
           </button>
         </form>
       </div>

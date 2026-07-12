@@ -9,7 +9,7 @@ Tài liệu này hướng dẫn cách **thêm / sửa / xóa sản phẩm**, cá
 1. Mở trình duyệt vào: **http://localhost:5173/adminLogin**
 2. Đăng nhập bằng tài khoản quản trị:
    - **Email:** `adminadmin@gmail.com`
-   - **Mật khẩu:** `123`
+   - **Mật khẩu:** `admin123`
 3. Sau khi đăng nhập, bạn vào được **Admin Panel** với menu bên trái:
    - 📊 Trang chủ (thống kê)
    - 📦 Đơn hàng

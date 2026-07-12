@@ -24,6 +24,19 @@ export default function ListProducts() {
   const [search, setSearch] = useState("");
   const [activeType, setActiveType] = useState(searchParams.get("type") || "");
   const [priceIdx, setPriceIdx] = useState(0);
+  const [priceOpen, setPriceOpen] = useState(false);
+  const priceRef = useRef(null);
+
+  // Đóng dropdown mức giá khi bấm ra ngoài
+  useEffect(() => {
+    const onClickOutside = (e) => {
+      if (priceRef.current && !priceRef.current.contains(e.target)) {
+        setPriceOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
 
   const money = useMemo(
     () =>
@@ -77,7 +90,7 @@ export default function ListProducts() {
     navigate("/list-products/detail", { state: { product } });
 
   const ProductCard = ({ p }) => (
-    <article className="shrink-0 w-[200px] sm:w-[240px] md:w-[260px] bg-white rounded-xl border border-highlands-tan shadow-sm overflow-hidden flex flex-col">
+    <article className="shrink-0 w-[200px] sm:w-[240px] md:w-[260px] bg-white rounded-xl border border-orange-600 shadow-sm overflow-hidden flex flex-col transition duration-200 hover:-translate-y-1 hover:shadow-lg">
       <div className="relative group aspect-[4/3] bg-white flex items-center justify-center overflow-hidden">
         <img
           src={productImageUrl(p.hinhanh)}
@@ -91,7 +104,7 @@ export default function ListProducts() {
           onClick={() => toggleFavorite(p)}
           aria-label="Yêu thích"
           className={`absolute top-2 right-2 h-9 w-9 rounded-full grid place-items-center bg-white/90 shadow transition ${
-            isFavorite(p.idsp) ? "text-highlands-red" : "text-gray-400 hover:text-highlands-red"
+            isFavorite(p.idsp) ? "text-mintra-header" : "text-gray-400 hover:text-mintra-header"
           }`}
         >
           {isFavorite(p.idsp) ? "♥" : "♡"}
@@ -101,18 +114,18 @@ export default function ListProducts() {
         <button
           type="button"
           onClick={() => goDetail(p)}
-          className="text-sm font-extrabold tracking-wide text-highlands-ink uppercase line-clamp-2 hover:text-highlands-red transition-colors"
+          className="text-sm font-extrabold tracking-wide text-mintra-ink uppercase line-clamp-2 hover:text-mintra-red transition-colors"
         >
           {p.tensp}
         </button>
-        <div className="mt-1 text-sm text-highlands-red font-extrabold">
+        <div className="mt-1 text-sm text-red-600 font-extrabold">
           {money.format(p.giaban)}
         </div>
         <div className="mt-auto pt-2 flex gap-2">
           <button
             type="button"
             onClick={() => goDetail(p)}
-            className="flex-1 text-[12px] uppercase border border-highlands-gold2 text-highlands-gold2 rounded-md py-1.5 hover:bg-highlands-red hover:border-highlands-red hover:text-white transition"
+            className="flex-1 text-[12px] uppercase rounded-md text-mintra-header bg-white border border-mintra-header py-1.5 hover:text-white hover:bg-mintra-header hover:border-mintra-header transition duration-200 ease-in"
           >
             Chi tiết
           </button>
@@ -120,7 +133,7 @@ export default function ListProducts() {
             <button
               type="button"
               onClick={() => addToCart(p)}
-              className="flex-1 text-[12px] uppercase bg-highlands-red text-white rounded-md py-1.5 hover:bg-highlands-red2 transition"
+              className="flex-1 text-[12px] uppercase rounded-md text-mintra-header bg-white border border-mintra-header py-1.5 hover:text-white hover:bg-mintra-header hover:border-mintra-header transition duration-200 ease-in"
             >
               + Giỏ
             </button>
@@ -144,7 +157,7 @@ export default function ListProducts() {
     return (
       <section className="py-6">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-highlands-brown">
+          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-mintra-brown">
             {title}
           </h2>
           <div className="flex items-center gap-2">
@@ -181,7 +194,7 @@ export default function ListProducts() {
   return (
     <main className="pb-10">
       <div className="max-w-[1200px] mx-auto px-[15px] pt-8">
-        <h1 className="text-3xl md:text-4xl font-extrabold text-highlands-brown">
+        <h1 className="text-3xl md:text-4xl font-extrabold text-mintra-brown">
           THỰC ĐƠN NGỌT NGÀO
         </h1>
 
@@ -192,19 +205,53 @@ export default function ListProducts() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm món ngọt bạn thích..."
-            className="flex-1 px-4 py-2.5 rounded-full border border-highlands-tan bg-white focus:outline-none focus:ring-2 focus:ring-highlands-red/40"
+            className="flex-1 px-4 py-2.5 rounded-full border border-orange-600 bg-white focus:outline-none focus:ring-2 focus:ring-orange-600/30"
           />
-          <select
-            value={priceIdx}
-            onChange={(e) => setPriceIdx(Number(e.target.value))}
-            className="px-4 py-2.5 rounded-full border border-highlands-tan bg-white focus:outline-none"
-          >
-            {PRICE_RANGES.map((r, i) => (
-              <option key={r.label} value={i}>
-                {r.label}
-              </option>
-            ))}
-          </select>
+          {/* Dropdown mức giá tùy chỉnh để kiểm soát màu khi di chuột */}
+          <div ref={priceRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setPriceOpen((v) => !v)}
+              className="w-full md:w-56 flex items-center justify-between gap-3 px-4 py-2.5 rounded-full border border-orange-600 bg-white font-bold text-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/40"
+            >
+              <span>{PRICE_RANGES[priceIdx].label}</span>
+              <svg
+                className={`h-4 w-4 shrink-0 transition-transform ${priceOpen ? "rotate-180" : ""}`}
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M6 8l4 4 4-4" />
+              </svg>
+            </button>
+
+            {priceOpen && (
+              <ul className="absolute z-20 mt-1 right-0 w-full md:w-56 rounded-xl border border-orange-600 bg-white shadow-lg overflow-hidden divide-y divide-orange-600/15">
+                {PRICE_RANGES.map((r, i) => (
+                  <li key={r.label}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPriceIdx(i);
+                        setPriceOpen(false);
+                      }}
+                      className={`w-full text-left px-4 py-2.5 font-bold transition-colors hover:bg-orange-600 hover:text-white ${
+                        i === priceIdx
+                          ? "bg-orange-600/10 text-orange-600"
+                          : "text-mintra-ink"
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
 
         {/* Chips danh mục */}
@@ -214,8 +261,8 @@ export default function ListProducts() {
             onClick={() => setActiveType("")}
             className={`px-4 py-1.5 rounded-full text-sm font-bold border transition ${
               activeType === ""
-                ? "bg-highlands-red text-white border-highlands-red"
-                : "bg-white text-highlands-ink border-highlands-tan hover:border-highlands-red"
+                ? "bg-mintra-header text-white border-mintra-header"
+                : "bg-white text-mintra-ink border-mintra-header hover:bg-mintra-header hover:text-white"
             }`}
           >
             Tất cả
@@ -229,8 +276,8 @@ export default function ListProducts() {
               }
               className={`px-4 py-1.5 rounded-full text-sm font-bold border transition ${
                 activeType === t.type_name
-                  ? "bg-highlands-red text-white border-highlands-red"
-                  : "bg-white text-highlands-ink border-highlands-tan hover:border-highlands-red"
+                  ? "bg-mintra-header text-white border-mintra-header"
+                  : "bg-white text-mintra-ink border-mintra-header hover:bg-mintra-header hover:text-white"
               }`}
             >
               {t.type_name}

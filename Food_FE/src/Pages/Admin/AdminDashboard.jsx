@@ -37,15 +37,15 @@ export default function AdminDashboard() {
   );
 
   const cards = [
-    { label: "Sản phẩm",     value: stats?.totalProducts ?? 0, icon: "🍔", bg: "bg-amber-50  border-amber-200" },
-    { label: "Khách hàng",   value: stats?.totalUsers     ?? 0, icon: "👥", bg: "bg-blue-50   border-blue-200"  },
-    { label: "Đơn hàng",     value: stats?.totalOrders    ?? 0, icon: "📦", bg: "bg-purple-50 border-purple-200"},
-    { label: "Doanh thu",    value: formatVND(stats?.totalRevenue ?? 0), icon: "💰", bg: "bg-green-50  border-green-200", wide: true },
+    { label: "Sản phẩm",     value: stats?.totalProducts ?? 0, icon: "🍔", bg: "bg-amber-50  border-amber-400" },
+    { label: "Khách hàng",   value: stats?.totalUsers     ?? 0, icon: "👥", bg: "bg-blue-50   border-blue-400"  },
+    { label: "Đơn hàng",     value: stats?.totalOrders    ?? 0, icon: "📦", bg: "bg-purple-50 border-purple-400"},
+    { label: "Doanh thu",    value: formatVND(stats?.totalRevenue ?? 0), icon: "💰", bg: "bg-green-50  border-green-400", wide: true },
   ];
 
   return (
-    <div className="flex-1 bg-gray-100 min-h-screen p-8">
-      <h2 className="text-2xl font-bold mb-6 text-gray-800">📊 Tổng quan</h2>
+    <div className="flex-1 bg-white min-h-screen p-8">
+      <h2 className="text-2xl font-bold mb-6 text-gray-800 uppercase">📊 Tổng quan</h2>
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -62,12 +62,12 @@ export default function AdminDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Orders by status */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="bg-white rounded-xl shadow-sm border border-red-600 p-6">
           <h3 className="font-semibold text-gray-700 mb-4">Đơn hàng theo trạng thái</h3>
           {stats?.ordersByStatus?.length ? (
-            <div className="space-y-2">
+            <div className="divide-y divide-gray-200">
               {stats.ordersByStatus.map((row) => (
-                <div key={row.trangthai} className="flex justify-between items-center">
+                <div key={row.trangthai} className="flex justify-between items-center py-2">
                   <span className={`text-xs font-medium px-2 py-1 rounded-full ${STATUS_COLOR[row.trangthai] || "bg-gray-100 text-gray-700"}`}>
                     {row.trangthai}
                   </span>
@@ -79,7 +79,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Recent orders */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="bg-white rounded-xl shadow-sm border border-red-600 p-6">
           <h3 className="font-semibold text-gray-700 mb-4">Đơn hàng gần đây</h3>
           {stats?.recentOrders?.length ? (
             <table className="w-full text-sm">

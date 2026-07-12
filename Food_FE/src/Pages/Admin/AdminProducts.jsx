@@ -85,50 +85,50 @@ export default function AdminProducts() {
   };
 
   return (
-    <div className="overflow-x-auto ml-3 w-full border-[.25px] border-[#cccccc] p-3">
-      <div className="mb-4 flex justify-between items-center">
+    <div className="overflow-x-auto w-full bg-white min-h-screen p-8">
+      <div className="mb-4 flex items-center gap-3">
         <input
           type="text"
           placeholder="Tìm kiếm sản phẩm..."
-          className="border border-gray-300 rounded-md px-3 py-2 w-80 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="border-2 border-gray-300 rounded-md px-3 py-2 w-80 transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
           value={searchTerm}
           onChange={handleSearch}
         />
         <button
           onClick={() => setIsOpenAdd(true)}
-          className="py-2.5 px-4 bg-green-300 rounded-md hover:bg-green-400 text-white"
+          className="py-2.5 px-4 bg-white border border-orange-600 text-orange-600 rounded-md font-bold shadow-md hover:bg-orange-600 hover:text-white transition duration-200 ease-in"
         >
-          Thêm mới
+          + Thêm sản phẩm
         </button>
       </div>
       <table className="min-w-full bg-white border border-gray-300 rounded-md">
         <thead>
-          <tr className="bg-gray-100 border-b border-gray-300">
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+          <tr className="bg-gray-300 border-b border-gray-300">
+            <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
               ID
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
               Hình ảnh
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
               Tên sản phẩm
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
               Giá bán
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
               Số lượng
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
               Loại sản phẩm
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
               Thương hiệu
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
               Mô tả sản phẩm
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+            <th className="px-6 py-3 text-left text-xs font-bold text-black uppercase tracking-wider">
               Hành động
             </th>
           </tr>
@@ -167,12 +167,12 @@ export default function AdminProducts() {
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 <button
                   onClick={() => updateProduct(product)}
-                  className="bg-yellow-500 text-white px-3 py-1 rounded-md hover:bg-yellow-600"
+                  className="bg-white border border-blue-600 text-blue-600 px-3 py-1 rounded-md font-bold transition-colors hover:bg-blue-600 hover:text-white"
                 >
                   Sửa
                 </button>
                 <button
-                  className="text-red-600 hover:text-red-900 ml-2"
+                  className="bg-white border border-red-600 text-red-600 px-3 py-1 rounded-md font-bold ml-2 transition-colors hover:bg-red-600 hover:text-white"
                   onClick={() => deleteProduct(product.idsp)}
                 >
                   Xóa
@@ -189,10 +189,10 @@ export default function AdminProducts() {
             <button
               key={index}
               onClick={() => paginate(index + 1)}
-              className={`mx-1 px-4 py-2 rounded-md focus:outline-none ${
+              className={`mx-1 px-4 py-2 rounded-md font-bold border border-orange-600 shadow-md transition duration-200 ease-in focus:outline-none ${
                 currentPage === index + 1
-                  ? "bg-blue-500 text-white"
-                  : "bg-gray-200 text-gray-600 hover:bg-gray-300"
+                  ? "bg-orange-600 text-white"
+                  : "bg-white text-orange-600 hover:bg-orange-600 hover:text-white"
               }`}
             >
               {index + 1}

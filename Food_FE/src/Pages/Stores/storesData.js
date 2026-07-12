@@ -3,7 +3,7 @@
 export const STORES = [
   {
     id: 1,
-    name: "FoodWeb Bờ Hồ",
+    name: "MINTRA Bờ Hồ",
     city: "Hà Nội",
     address: "14 Đinh Tiên Hoàng, Hoàn Kiếm, Hà Nội",
     hours: "06:30 – 22:30",
@@ -12,7 +12,7 @@ export const STORES = [
   },
   {
     id: 2,
-    name: "FoodWeb Bách Khoa",
+    name: "MINTRA Bách Khoa",
     city: "Hà Nội",
     address: "Số 1 Đại Cồ Việt, Hai Bà Trưng, Hà Nội",
     hours: "07:00 – 22:30",
@@ -21,7 +21,7 @@ export const STORES = [
   },
   {
     id: 3,
-    name: "FoodWeb Royal City",
+    name: "MINTRA Royal City",
     city: "Hà Nội",
     address: "R6 Royal City, 72A Nguyễn Trãi, Thanh Xuân, Hà Nội",
     hours: "08:00 – 22:30",
@@ -30,7 +30,7 @@ export const STORES = [
   },
   {
     id: 4,
-    name: "FoodWeb Bưu Điện TP.HCM",
+    name: "MINTRA Bưu Điện TP.HCM",
     city: "Hồ Chí Minh",
     address: "2 Công xã Paris, Bến Nghé, Quận 1, TP.HCM",
     hours: "06:00 – 23:00",
@@ -39,7 +39,7 @@ export const STORES = [
   },
   {
     id: 5,
-    name: "FoodWeb Nguyễn Huệ",
+    name: "MINTRA Nguyễn Huệ",
     city: "Hồ Chí Minh",
     address: "86 Nguyễn Huệ, Bến Nghé, Quận 1, TP.HCM",
     hours: "07:00 – 23:30",
@@ -48,7 +48,7 @@ export const STORES = [
   },
   {
     id: 6,
-    name: "FoodWeb Landmark 81",
+    name: "MINTRA Landmark 81",
     city: "Hồ Chí Minh",
     address: "Vinhomes Central Park, 720A Điện Biên Phủ, Bình Thạnh, TP.HCM",
     hours: "08:00 – 23:00",
@@ -57,7 +57,7 @@ export const STORES = [
   },
   {
     id: 7,
-    name: "FoodWeb Đà Nẵng Bạch Đằng",
+    name: "MINTRA Đà Nẵng Bạch Đằng",
     city: "Đà Nẵng",
     address: "42 Bạch Đằng, Hải Châu, Đà Nẵng",
     hours: "06:30 – 22:30",
@@ -66,7 +66,7 @@ export const STORES = [
   },
   {
     id: 8,
-    name: "FoodWeb Cần Thơ Ninh Kiều",
+    name: "MINTRA Cần Thơ Ninh Kiều",
     city: "Cần Thơ",
     address: "1 Hai Bà Trưng, Ninh Kiều, Cần Thơ",
     hours: "07:00 – 22:30",
@@ -75,7 +75,7 @@ export const STORES = [
   },
   {
     id: 9,
-    name: "FoodWeb Hải Phòng Lạch Tray",
+    name: "MINTRA Hải Phòng Lạch Tray",
     city: "Hải Phòng",
     address: "168 Lạch Tray, Ngô Quyền, Hải Phòng",
     hours: "07:00 – 22:30",

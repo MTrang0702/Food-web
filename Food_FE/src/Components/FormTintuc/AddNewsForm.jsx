@@ -124,13 +124,13 @@ const AddNewsForm = ({ setNews, setFilteredNews, onUpdate }) => {
           <div className="flex justify-end">
             <button
               type="submit"
-              className="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 mr-2"
+              className="bg-orange-600 text-white py-2 px-4 rounded-md font-bold shadow-md mr-2 transition-colors hover:bg-orange-700"
             >
               Thêm tin tức
             </button>
             <button
               type="button"
-              className="bg-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-400"
+              className="bg-white border border-gray-300 text-gray-700 py-2 px-4 rounded-md font-bold transition-colors hover:bg-gray-100"
               onClick={() => onUpdate()}
             >
               Hủy

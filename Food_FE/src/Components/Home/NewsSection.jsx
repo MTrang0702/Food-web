@@ -38,11 +38,11 @@ export default function NewsSection() {
           {/* Big feature */}
           {loading ? (
             <div className="hl-card overflow-hidden block">
-              <div className="relative pt-[56%] overflow-hidden bg-highlands-tan/60 animate-pulse" />
+              <div className="relative pt-[56%] overflow-hidden bg-mintra-tan/60 animate-pulse" />
               <div className="p-5">
-                <div className="h-3 w-36 bg-highlands-tan/60 rounded animate-pulse" />
-                <div className="mt-3 h-5 w-4/5 bg-highlands-tan/60 rounded animate-pulse" />
-                <div className="mt-2 h-5 w-3/5 bg-highlands-tan/60 rounded animate-pulse" />
+                <div className="h-3 w-36 bg-mintra-tan/60 rounded animate-pulse" />
+                <div className="mt-3 h-5 w-4/5 bg-mintra-tan/60 rounded animate-pulse" />
+                <div className="mt-2 h-5 w-3/5 bg-mintra-tan/60 rounded animate-pulse" />
               </div>
             </div>
           ) : (
@@ -56,10 +56,10 @@ export default function NewsSection() {
                 />
               </div>
               <div className="p-5">
-                <div className="text-xs text-highlands-gold2 font-semibold">
+                <div className="text-xs text-mintra-gold2 font-semibold">
                   {formatDate(big?.day)} · {formatTime(big?.hour)}
                 </div>
-                <h3 className="mt-1 font-display text-xl font-bold text-highlands-brown line-clamp-2">
+                <h3 className="mt-1 font-display text-xl font-bold text-mintra-brown line-clamp-2">
                   {big?.name}
                 </h3>
               </div>
@@ -71,11 +71,11 @@ export default function NewsSection() {
             {loading
               ? Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="flex gap-4 hl-card overflow-hidden">
-                    <div className="w-[40%] shrink-0 relative pt-[30%] bg-highlands-tan/60 animate-pulse" />
+                    <div className="w-[40%] shrink-0 relative pt-[30%] bg-mintra-tan/60 animate-pulse" />
                     <div className="py-3 pr-3 flex-1">
-                      <div className="h-3 w-24 bg-highlands-tan/60 rounded animate-pulse" />
-                      <div className="mt-3 h-4 w-4/5 bg-highlands-tan/60 rounded animate-pulse" />
-                      <div className="mt-2 h-4 w-3/5 bg-highlands-tan/60 rounded animate-pulse" />
+                      <div className="h-3 w-24 bg-mintra-tan/60 rounded animate-pulse" />
+                      <div className="mt-3 h-4 w-4/5 bg-mintra-tan/60 rounded animate-pulse" />
+                      <div className="mt-2 h-4 w-3/5 bg-mintra-tan/60 rounded animate-pulse" />
                     </div>
                   </div>
                 ))
@@ -94,10 +94,10 @@ export default function NewsSection() {
                       />
                     </div>
                     <div className="py-3 pr-3">
-                      <div className="text-[11px] text-highlands-gold2 font-semibold">
+                      <div className="text-[11px] text-mintra-gold2 font-semibold">
                         {formatDate(item.day)} · {formatTime(item.hour)}
                       </div>
-                      <div className="mt-1 text-sm font-bold text-highlands-brown line-clamp-3">
+                      <div className="mt-1 text-sm font-bold text-mintra-brown line-clamp-3">
                         {item.name}
                       </div>
                     </div>

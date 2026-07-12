@@ -7,23 +7,23 @@ import "swiper/css/pagination";
 
 const slides = [
   {
-    img: "https://www.highlandscoffee.com.vn/vnt_upload/weblink/HCO_7820_MATCHA_LAUNCH_DC_MWB_1920X926.jpg",
-    alt: "Matcha Launch",
+    img: "/hinhanhquan/ha15.jpg?v=3",
+    alt: "MINTRA Banner 1",
     to: "/list-products",
   },
   {
-    img: "https://www.highlandscoffee.com.vn/vnt_upload/weblink/HCO_7821_ESPRESSO_LAUNCH_DC_BANNER_MAIN_WEB_1920x926.jpg",
-    alt: "Espresso Launch",
+    img: "/hinhanhquan/ha7.jpg",
+    alt: "MINTRA Banner 2",
     to: "/list-products",
   },
   {
-    img: "https://www.highlandscoffee.com.vn/vnt_upload/weblink/HCO_7801_MISMATCHES_DISCOUNT_FA_MWB_1920x926_1.png",
-    alt: "Mismatches Discount",
+    img: "/hinhanhquan/ha9.jpg",
+    alt: "MINTRA Banner 3",
     to: "/list-products",
   },
   {
-    img: "https://www.highlandscoffee.com.vn/vnt_upload/weblink/Untitled_design_2.png",
-    alt: "Highlands Banner",
+    img: "/hinhanhquan/ha10.jpg",
+    alt: "MINTRA Banner 4",
     to: "/list-products",
   },
 ];
@@ -45,7 +45,7 @@ export default function HeroBanner() {
                 <img
                   src={s.img}
                   alt={s.alt}
-                  className="w-full h-[420px] sm:h-[520px] md:h-[700px] lg:h-[900px] object-cover"
+                  className="w-full aspect-[2/1] object-cover"
                   loading={i === 0 ? "eager" : "lazy"}
                 />
               </NavLink>
@@ -55,21 +55,21 @@ export default function HeroBanner() {
       </Swiper>
 
       {/* Quick-action strip */}
-      <div className="bg-highlands-red">
-        <div className="hl-container py-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-white">
+      <div className="bg-[#efe3d0]">
+        <div className="hl-container py-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-mintra-brown">
           {[
             { icon: "🚀", title: "Giao nhanh", desc: "30–45 phút" },
             { icon: "💳", title: "Thanh toán", desc: "Linh hoạt, an toàn" },
             { icon: "🎁", title: "Ưu đãi mỗi tuần", desc: "Dành cho thành viên" },
-            { icon: "📞", title: "Hotline 1900 1755", desc: "Tư vấn 7 ngày/tuần" },
+            { icon: "📞", title: "Hotline 1900 1919", desc: "Tư vấn 7 ngày/tuần" },
           ].map((b) => (
-            <div key={b.title} className="flex items-center gap-3">
-              <div className="h-10 w-10 flex items-center justify-center rounded-full bg-white/10 text-lg">
+            <div key={b.title} className="flex items-center gap-3 justify-center">
+              <div className="h-10 w-10 flex items-center justify-center rounded-full bg-mintra-brown/10 text-lg">
                 {b.icon}
               </div>
               <div>
-                <div className="text-sm font-semibold">{b.title}</div>
-                <div className="text-xs text-white/80">{b.desc}</div>
+                <div className="text-sm font-semibold text-black">{b.title}</div>
+                <div className="text-xs text-mintra-brown/70">{b.desc}</div>
               </div>
             </div>
           ))}

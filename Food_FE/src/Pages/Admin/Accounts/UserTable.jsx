@@ -7,6 +7,7 @@ const UserTable = () => {
   const [users, setUsers] = useState([]);
   const [editingUser, setEditingUser] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [confirmUser, setConfirmUser] = useState(null); // tài khoản đang chờ xác nhận xóa
 
   useEffect(() => {
     fetchUsers();
@@ -21,12 +22,16 @@ const UserTable = () => {
     }
   };
 
-  const deleteUser = async (id) => {
+  // Thực sự xóa sau khi người dùng bấm "Xóa" trong modal xác nhận
+  const confirmDelete = async () => {
+    if (!confirmUser) return;
     try {
-      await axiosInstance.delete(`/users/${id}`);
+      await axiosInstance.delete(`/users/${confirmUser.idnguoidung}`);
       fetchUsers();
     } catch (err) {
       console.log(err);
+    } finally {
+      setConfirmUser(null);
     }
   };
 
@@ -59,12 +64,12 @@ const UserTable = () => {
   };
 
   return (
-    <div className="container mx-auto mt-8 p-4">
+    <div className="bg-white min-h-screen px-8 py-8">
       <button
-        className="bg-green-500 text-white px-4 py-2 rounded mb-4"
+        className="bg-white border border-orange-600 text-orange-600 px-4 py-2 rounded-md font-bold mb-4 transition-colors hover:bg-orange-600 hover:text-white"
         onClick={openAddForm}
       >
-        Add New User
+        + Thêm tài khoản
       </button>
       {isFormOpen && (
         <UserForm
@@ -75,51 +80,85 @@ const UserTable = () => {
       )}
       <div className="overflow-x-auto">
         <table className="min-w-full bg-white border border-gray-300">
-          <thead>
+          <thead className="bg-gray-300">
             <tr>
-              <th className="px-4 py-2 border-b">ID</th>
-              <th className="px-4 py-2 border-b">Email</th>
-              <th className="px-4 py-2 border-b">Name</th>
-              <th className="px-4 py-2 border-b">Age</th>
-              <th className="px-4 py-2 border-b">Gender</th>
-              <th className="px-4 py-2 border-b">Birthdate</th>
-              <th className="px-4 py-2 border-b">Phone</th>
-              <th className="px-4 py-2 border-b">Role</th>
-              <th className="px-4 py-2 border-b">Actions</th>
+              <th className="px-4 py-2 border-b text-xs font-bold text-black uppercase tracking-wider">ID</th>
+              <th className="px-4 py-2 border-b text-xs font-bold text-black uppercase tracking-wider">Email</th>
+              <th className="px-4 py-2 border-b text-xs font-bold text-black uppercase tracking-wider">Tên</th>
+              <th className="px-4 py-2 border-b text-xs font-bold text-black uppercase tracking-wider">Tuổi</th>
+              <th className="px-4 py-2 border-b text-xs font-bold text-black uppercase tracking-wider">Giới tính</th>
+              <th className="px-4 py-2 border-b text-xs font-bold text-black uppercase tracking-wider">Ngày sinh</th>
+              <th className="px-4 py-2 border-b text-xs font-bold text-black uppercase tracking-wider">Số điện thoại</th>
+              <th className="px-4 py-2 border-b text-xs font-bold text-black uppercase tracking-wider">Vai trò</th>
+              <th className="px-4 py-2 border-b text-xs font-bold text-black uppercase tracking-wider">Hành động</th>
             </tr>
           </thead>
           <tbody>
             {users.map((user) => (
               <tr key={user.idnguoidung} className="hover:bg-gray-100">
-                <td className="px-4 py-2 border-b">{user.idnguoidung}</td>
-                <td className="px-4 py-2 border-b">{user.email}</td>
-                <td className="px-4 py-2 border-b">{user.ten}</td>
-                <td className="px-4 py-2 border-b">{user.tuoi}</td>
-                <td className="px-4 py-2 border-b">{user.gioitinh}</td>
-                <td className="px-4 py-2 border-b">
+                <td className="px-4 py-2 border-b text-sm text-gray-900">{user.idnguoidung}</td>
+                <td className="px-4 py-2 border-b text-sm text-gray-900">{user.email}</td>
+                <td className="px-4 py-2 border-b text-sm text-gray-900">{user.ten}</td>
+                <td className="px-4 py-2 border-b text-sm text-gray-900">{user.tuoi}</td>
+                <td className="px-4 py-2 border-b text-sm text-gray-900">{user.gioitinh}</td>
+                <td className="px-4 py-2 border-b text-sm text-gray-900">
                   {formatDate(user.ngaysinh)}
                 </td>
-                <td className="px-4 py-2 border-b">{user.sdt}</td>
-                <td className="px-4 py-2 border-b">{user.role}</td>
-                <td className="px-4 py-2 border-b flex space-x-2">
-                  <button
-                    className="bg-blue-500 text-white px-2 py-1 rounded"
-                    onClick={() => openEditForm(user)}
-                  >
-                    Update
-                  </button>
-                  <button
-                    className="bg-red-500 text-white px-2 py-1 rounded"
-                    onClick={() => deleteUser(user.idnguoidung)}
-                  >
-                    Delete
-                  </button>
+                <td className="px-4 py-2 border-b text-sm text-gray-900">{user.sdt}</td>
+                <td className="px-4 py-2 border-b text-sm text-gray-900">{user.role}</td>
+                <td className="px-4 py-2 border-b">
+                  <div className="flex space-x-2">
+                    <button
+                      className="bg-white border border-blue-600 text-blue-600 px-3 py-1 rounded-md text-sm font-bold transition-colors hover:bg-blue-600 hover:text-white"
+                      onClick={() => openEditForm(user)}
+                    >
+                      Sửa
+                    </button>
+                    <button
+                      className="bg-white border border-red-600 text-red-600 px-3 py-1 rounded-md text-sm font-bold transition-colors hover:bg-red-600 hover:text-white"
+                      onClick={() => setConfirmUser(user)}
+                    >
+                      Xóa
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* Modal xác nhận xóa tài khoản */}
+      {confirmUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-sm mx-4 p-6">
+            <h3 className="text-lg font-bold text-gray-800 mb-2">
+              Xác nhận xóa
+            </h3>
+            <p className="text-gray-600 mb-6">
+              Bạn có chắc chắn muốn xóa tài khoản{" "}
+              <span className="font-semibold">
+                {confirmUser.ten || confirmUser.email}
+              </span>{" "}
+              không? Hành động này không thể hoàn tác.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setConfirmUser(null)}
+                className="px-4 py-2 rounded border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors"
+              >
+                Hủy
+              </button>
+              <button
+                onClick={confirmDelete}
+                className="px-4 py-2 rounded bg-red-600 text-white hover:bg-red-700 transition-colors"
+              >
+                Xóa
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

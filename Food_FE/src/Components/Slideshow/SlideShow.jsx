@@ -8,21 +8,21 @@ const imgtintuc = [
     imgsp:
       "https://www.highlandscoffee.com.vn/vnt_upload/cake/BACKGROUND/PNG/Cold_Brew_Lemon_copy.png",
     name: "DÒNG CÀ PHÊ ĐẶC BIỆT (SPECIALTY COFFEE)",
-    title: `Với sự hội tụ giữa các hạt cà phê ngon nhất của Việt Nam và Thế Giới, cùng kết các phương pháp pha cà phê truyền thống và hiện đại. Highlands Bưu Điện Thành Phố đem lại các trải nghiệm độc đáo và mới lạ "CHỈ RIÊNG TẠI ĐÂY". `,
+    title: `Với sự hội tụ giữa các hạt cà phê ngon nhất của Việt Nam và Thế Giới, cùng kết các phương pháp pha cà phê truyền thống và hiện đại. MINTRA Bưu Điện Thành Phố đem lại các trải nghiệm độc đáo và mới lạ "CHỈ RIÊNG TẠI ĐÂY". `,
   },
   {
     img: "https://www.highlandscoffee.com.vn/vnt_upload/cake/SPECIALTYTEA/MODULE_TRA.png",
     imgsp:
       "https://www.highlandscoffee.com.vn/vnt_upload/cake/BACKGROUND/PNG/Tra_Oi_Hong.png",
-    name: `TINH HOA TRÀ HIGHLANDS (SPEACIALTY TEA)`,
-    title: `Với việc kết hợp hương vị hiện đại và thảo mộc tinh tế, mang đến cho bạn hành trình trải nghiệm văn hóa Trà độc đáo, duy nhất tại Highlands Bưu Điện Thành Phố.`,
+    name: `TINH HOA TRÀ MINTRA (SPEACIALTY TEA)`,
+    title: `Với việc kết hợp hương vị hiện đại và thảo mộc tinh tế, mang đến cho bạn hành trình trải nghiệm văn hóa Trà độc đáo, duy nhất tại MINTRA Bưu Điện Thành Phố.`,
   },
   {
     img: "https://www.highlandscoffee.com.vn/vnt_upload/cake/STANDARDMENU/Untitled-1-03.png",
     imgsp:
       "https://www.highlandscoffee.com.vn/vnt_upload/cake/BACKGROUND/PNG/Phin_Den_Da.png",
     name: "MENU NGUYÊN BẢN (STANDARD MENU)",
-    title: `Các sản phẩm đại diện của Chúng Mình mang đến hương vị tinh tế của văn hóa Việt Nam, gồm Phin Cà Phê Truyền Thống Coffee đậm đà,  Trà Sen Vàng độc đáo, Freeze Trà Xanh tuyệt vời và Phindi Hạnh Nhân ngon khó cưỡng. Mỗi sản phẩm tại Highlands Coffee là một câu chuyện, mời gọi bạn khám phá hương vị Việt qua từng ngụm, nơi giao thoa giữa Hiện Đại và Truyền Thống. `,
+    title: `Các sản phẩm đại diện của Chúng Mình mang đến hương vị tinh tế của văn hóa Việt Nam, gồm Phin Cà Phê Truyền Thống Coffee đậm đà,  Trà Sen Vàng độc đáo, Freeze Trà Xanh tuyệt vời và Phindi Hạnh Nhân ngon khó cưỡng. Mỗi sản phẩm tại MINTRA là một câu chuyện, mời gọi bạn khám phá hương vị Việt qua từng ngụm, nơi giao thoa giữa Hiện Đại và Truyền Thống. `,
   },
 ];
 
