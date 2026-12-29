@@ -1,0 +1,3 @@
+- ẩn phần voucher giao diện: hiện tại e thấy đoạn người dùng đặt hàng có cái khung nhập mã voucher
+- check lại validate giúp em bên người dùng hình như có hiển thị dưới các ô, còn admin thì chưa (cần hiển thị dưới các ô)
+- có 1 quy tắc về đặt hàng để tránh spam đặt hàng 
