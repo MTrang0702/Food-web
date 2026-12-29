@@ -5,6 +5,38 @@ import { formatDate } from "../../../Components/Common/finance";
 import AddNewsForm from "../../../Components/FormTintuc/AddNewsForm";
 import { useNavigate } from "react-router-dom";
 
+// ============================================================================
+// AdminNews.jsx — QUẢN LÝ TIN TỨC (⚠️ FILE CÓ NHIỀU LỖI NHẤT DỰ ÁN)
+// ----------------------------------------------------------------------------
+// Chức năng: bảng tin tức + phân trang + thêm (AddNewsForm) + sửa (modal) + xóa.
+//
+// ⚠️ NĂM VẤN ĐỀ CẦN BIẾT TRƯỚC KHI DEMO CHỨC NĂNG NÀY:
+//
+//   (1) SỬA TIN LÀM MẤT ẢNH. Backend updateTinTuc luôn SET hinhanh = ?, mà khi
+//       admin không chọn ảnh mới thì giá trị là null → ảnh cũ bị xóa khỏi CSDL.
+//       (Chức năng sửa SẢN PHẨM đã xử lý đúng, chỉ tin tức là thiếu.)
+//
+//   (2) LỖI TRONG handleDelete: dùng `editingNews.idTintuc` trong khi xóa
+//       KHÔNG hề mở modal sửa → editingNews đang là null → NÉM LỖI
+//       "Cannot read properties of null". Nó rơi vào catch, và trong catch có
+//       gọi fetchData() nên bảng vẫn tải lại đúng — LỖI BỊ CHE ĐI, tin vẫn xóa
+//       được. Nhưng đây là code sai, nên viết lại đơn giản:
+//           await axiosInstance.delete(`/Tintuc/${id}`); fetchData();
+//
+//   (3) `showModalCreate(false)` ở cuối handleDelete: showModalCreate là BOOLEAN
+//       chứ không phải hàm → gọi như hàm sẽ ném TypeError. (Bị che bởi cùng catch.)
+//
+//   (4) Ô TÌM KIẾM KHÔNG HOẠT ĐỘNG: state searchTerm và hàm handleSearch đã bị
+//       comment lại, `filteredNews` luôn bằng toàn bộ `news`.
+//
+//   (5) HAI STATE SONG SONG (news và filteredNews) cho cùng một dữ liệu —
+//       thừa và dễ lệch nhau. Nên chỉ giữ `news` rồi lọc bằng useMemo.
+//
+// ⭐ Điểm làm ĐÚNG: modal sửa dùng `defaultValue` (uncontrolled component) +
+//   `new FormData(e.target)` để gom toàn bộ trường của form trong 1 dòng —
+//   ngắn gọn hơn hẳn việc khai báo state cho từng ô nhập.
+// ============================================================================
+
 export default function AdminNews() {
   const [news, setNews] = useState([]);
   const [filteredNews, setFilteredNews] = useState([]);
@@ -34,9 +66,13 @@ export default function AdminNews() {
     }
   };
 
+  // ⚠️ HÀM NÀY CÓ 2 LỖI (xem giải thích (2) và (3) ở đầu file).
+  //    Thực tế tin vẫn xóa được vì lệnh DELETE đã chạy xong TRƯỚC khi lỗi xảy ra,
+  //    và khối catch có gọi fetchData() nên bảng vẫn được làm mới.
   const handleDelete = async (id) => {
     try {
       const response = await axiosInstance.delete(`/Tintuc/${id}`);
+      // ⚠️ editingNews đang là null khi xóa -> dòng này NÉM LỖI
       const updatedNews = news.map((item) =>
         item.idTintuc === editingNews.idTintuc ? response.data : item
       );
@@ -44,7 +80,7 @@ export default function AdminNews() {
 
       setNews(updatedNews);
       setFilteredNews(updatedNews);
-      showModalCreate(false);
+      showModalCreate(false); // ⚠️ showModalCreate là boolean, gọi như hàm -> TypeError
     } catch (error) {
       console.error("Error editing news:", error);
       fetchData();
@@ -86,6 +122,10 @@ export default function AdminNews() {
     setEditingNews(null);
   };
 
+  // ⭐ KỸ THUẬT GỌN: `new FormData(e.target)` gom TẤT CẢ input có thuộc tính
+  //   `name` trong form thành một FormData — không cần state cho từng ô.
+  //   Đây là cách làm với "uncontrolled component" (dùng defaultValue).
+  // ⚠️ Sửa tin mà không chọn ảnh mới sẽ MẤT ảnh cũ — xem lỗi (1) ở đầu file.
   const handleSubmitEdit = async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);

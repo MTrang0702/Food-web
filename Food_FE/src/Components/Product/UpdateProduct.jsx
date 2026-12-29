@@ -1,7 +1,32 @@
 import React, { useEffect, useRef, useState } from "react";
 import axiosInstance from "../../api/axiosConfig";
 
+// ============================================================================
+// UpdateProduct.jsx — MODAL SỬA SẢN PHẨM (Admin)
+// ----------------------------------------------------------------------------
+// Gần giống AddProduct.jsx, KHÁC 3 điểm:
+//   ① Khởi tạo state bằng chính object `product` truyền từ AdminProducts
+//      -> các ô nhập hiện sẵn dữ liệu cũ (controlled component)
+//   ② Gọi PUT /Product/:idsp thay vì POST
+//   ③ KHÔNG bắt buộc chọn ảnh mới (chỉ 3 tầng validate thay vì 4)
+//
+// ⭐ CƠ CHẾ "GIỮ ẢNH CŨ KHI KHÔNG ĐỔI ẢNH" — phối hợp FE + BE:
+//     FE: chỉ formData.append("hinhanh", ...) khi `instanceof File` là true.
+//         Không chọn file mới → `hinhanh` vẫn là CHUỖI tên file cũ → không append.
+//     BE: req.file === undefined → không nối ", hinhanh = ?" vào câu UPDATE
+//         → cột ảnh trong CSDL không bị đụng tới.
+//   Hai phía phải cùng hiểu quy ước này thì tính năng mới chạy đúng.
+//   (Đối chiếu: chức năng SỬA TIN TỨC không có cơ chế này nên bị mất ảnh —
+//    xem cảnh báo ở AdminController.updateTinTuc.)
+//
+// ⭐ HAI CALLBACK từ component cha (AdminProducts.jsx):
+//     onUpdate() → gọi fetchData() tải lại bảng cho khớp CSDL
+//     onClose()  → đóng modal
+//   Mẫu này giúp component con KHÔNG cần biết gì về cách cha quản lý dữ liệu.
+// ============================================================================
+
 export default function UpdateProduct({ onClose, product, onUpdate }) {
+  // Nhận nguyên object sản phẩm làm giá trị khởi tạo cho form
   const [updatedProduct, setUpdatedProduct] = useState(product);
   const [Type, setType] = useState();
   const [typeOpen, setTypeOpen] = useState(false);
@@ -45,6 +70,30 @@ export default function UpdateProduct({ onClose, product, onUpdate }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!updatedProduct.tensp.trim()) {
+      alert("Vui lòng nhập tên sản phẩm.");
+      return;
+    }
+
+    const soluongNumber = Number(updatedProduct.soluong);
+    if (
+      updatedProduct.soluong === "" ||
+      !Number.isInteger(soluongNumber) ||
+      soluongNumber < 0
+    ) {
+      alert("Số lượng phải là số nguyên và không được âm.");
+      return;
+    }
+
+    const giabanNumber = Number(updatedProduct.giaban);
+    if (
+      updatedProduct.giaban === "" ||
+      isNaN(giabanNumber) ||
+      giabanNumber <= 0
+   ) {
+      alert("Giá bán phải là số lớn hơn 0.");
+      return;
+    }
 
     const formData = new FormData();
     formData.append("tensp", updatedProduct.tensp);
@@ -53,6 +102,9 @@ export default function UpdateProduct({ onClose, product, onUpdate }) {
     formData.append("giaban", updatedProduct.giaban);
     formData.append("motasanpham", updatedProduct.motasanpham);
     formData.append("thuonghieu", updatedProduct.thuonghieu);
+    // ⭐ MẤU CHỐT GIỮ ẢNH CŨ: chỉ gửi ảnh khi admin THỰC SỰ chọn file mới.
+    //   Không chọn -> `hinhanh` vẫn là chuỗi tên file cũ (không phải File)
+    //   -> không append -> req.file undefined -> BE không sửa cột ảnh.
     if (updatedProduct.hinhanh instanceof File) {
       formData.append("hinhanh", updatedProduct.hinhanh);
     }

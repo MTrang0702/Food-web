@@ -1,16 +1,17 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
+import { publicImageUrl } from "../Common/imageUrl";
 
 const promos = [
   {
     title: "NƯỚC NGON THƯỢNG VỊ!",
     to: "/list-products",
-    img: "/hinhanhquan/ha13.jpg",
+    img: publicImageUrl("/hinhanhquan/ha13.jpg"),
   },
   {
     title: "BÁNH NGON NO ĐẦY",
     to: "/list-products",
-    img: "https://www.highlandscoffee.com.vn/vnt_upload/home/2.png",
+    img: publicImageUrl("/hinhanhquan/ha5.jpg"),
   },
 ];
 

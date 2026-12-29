@@ -5,6 +5,29 @@ import { productImageUrl } from "../../Components/Common/imageUrl";
 import axiosInstance from "../../api/axiosConfig";
 import { useNavigate } from "react-router-dom";
 
+// ============================================================================
+// Cart.jsx — ⭐ TRANG GIỎ HÀNG & ĐẶT HÀNG (nhiều logic nghiệp vụ nhất frontend)
+// ----------------------------------------------------------------------------
+// BỐN KHỐI LOGIC CHÍNH:
+//   ① TÍNH TIỀN       : tạm tính → trừ voucher → thành tiền
+//   ② ÁP MÃ GIẢM GIÁ  : gọi POST /voucher/validate
+//   ③ KIỂM TRA ĐĂNG NHẬP TRƯỚC KHI ĐẶT (kèm ghi nhớ trang quay lại)
+//   ④ GỬI ĐƠN HÀNG    : validate form → POST /order → xóa giỏ → sang /Orders
+//
+// SƠ ĐỒ LUỒNG ĐẶT HÀNG HOÀN CHỈNH:
+//
+//   [Giỏ hàng]
+//       │ bấm "Xác nhận đơn hàng"
+//       ├── chưa đăng nhập → /Login (nhớ from:"/cart") → đăng nhập → quay lại giỏ
+//       └── đã đăng nhập   → hiện form nhập thông tin nhận hàng
+//                                │ bấm "ĐẶT HÀNG"
+//                                ├── validate rỗng + regex SĐT (lỗi → dừng)
+//                                └── POST /order → clearCart() → /Orders
+//
+// ⚠️ Trang này KHÔNG được bọc RequireAuth trong routes.js — đó là CHỦ Ý:
+//    để khách chưa đăng nhập vẫn xem/sửa giỏ được, chỉ chặn ở bước đặt hàng.
+// ============================================================================
+
 const CartPage = () => {
   const { cart, removeFromCart, updateQuantity, clearCart } = useCart();
   const [showForm, setShowForm] = useState(false);
@@ -21,6 +44,20 @@ const CartPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const name = localStorage.getItem("Name");
 
+  // ==========================================================================
+  // ① KHỐI TÍNH TIỀN — tính lại ở MỖI LẦN RENDER (không lưu vào state)
+  // --------------------------------------------------------------------------
+  //   solongsanpham = Σ quantity              -> tổng SỐ MÓN (không phải số dòng)
+  //   tongtien      = Σ (giaban × quantity)   -> "Tạm tính"
+  //                   Lưu ý: giaban ĐÃ GỒM phụ phí size/topping (xem CartContext)
+  //                   nên KHÔNG phải cộng thêm gì nữa ở đây.
+  //   giam          = tiền giảm do server tính (trong voucher.giam)
+  //   thanhtien     = max(0, tongtien − giam) -> chặn không cho ra số âm
+  //
+  // Vì sao không dùng useState cho các giá trị này? Vì chúng là DỮ LIỆU DẪN XUẤT
+  // (derived data) — luôn suy ra được từ `cart` và `voucher`. Lưu vào state sẽ
+  // sinh nguy cơ hiển thị số cũ khi quên đồng bộ.
+  // ==========================================================================
   const solongsanpham = cart.reduce((total, item) => total + item.quantity, 0);
   const tongtien = cart.reduce(
     (acc, item) => acc + item.giaban * item.quantity,
@@ -29,6 +66,21 @@ const CartPage = () => {
   const giam = voucher ? voucher.giam : 0;
   const thanhtien = Math.max(0, tongtien - giam);
 
+  // ⭐ GỘP TÙY CHỌN VÀO TÊN SẢN PHẨM TRƯỚC KHI GỬI LÊN SERVER
+  //   "Trà Sữa Matcha" + size L + 2 topping
+  //     →  "Trà Sữa Matcha (Size L, Kem cheese, Trân châu đường đen)"
+  //
+  //   LÝ DO: bảng DonHangChiTiet chỉ có 1 cột `tensanpham`, KHÔNG có cột riêng
+  //   cho size/topping/ghi chú. Đây là cách "nhét" thông tin biến thể vào đơn
+  //   hàng mà không phải sửa cấu trúc CSDL.
+  //
+  // ⚠️ ĐÂY CHÍNH LÀ NGUYÊN NHÂN GỐC CỦA LỖI KHÔNG TRỪ ĐƯỢC KHO!
+  //   Backend (ProductController.updateOrderbyId) trừ kho bằng:
+  //       UPDATE SanPham SET soluong = soluong - ? WHERE tensp = ?
+  //   Mà tên trong đơn đã bị nối thêm "(Size L, ...)" nên KHÔNG khớp dòng nào
+  //   trong bảng SanPham → kho không bị trừ, nhưng API vẫn báo thành công.
+  //   HƯỚNG SỬA ĐÚNG: thêm cột `idsp` (và các cột size/topping/ghichu) vào
+  //   DonHangChiTiet, rồi trừ kho theo idsp.
   // Tên hiển thị kèm tùy chọn để lưu vào đơn hàng
   const itemDisplayName = (item) => {
     const opts = [];
@@ -37,6 +89,19 @@ const CartPage = () => {
     return opts.length ? `${item.tensp} (${opts.join(", ")})` : item.tensp;
   };
 
+  // ==========================================================================
+  // ② ÁP MÃ GIẢM GIÁ — gọi POST /voucher/validate
+  // --------------------------------------------------------------------------
+  // Gửi kèm `tongtien` để server kiểm tra điều kiện "đơn tối thiểu" và tính
+  // ra số tiền giảm (server tính, FE chỉ hiển thị — xem UserFeaturesController).
+  // Reset cả `voucher` lẫn `voucherError` ở đầu hàm để lần áp mã sau không bị
+  // dính kết quả/lỗi của lần trước.
+  //
+  // ⚠️ Voucher chỉ được lưu trong state của trang này. Khi bấm đặt hàng, FE gửi
+  //    `tongtien: thanhtien` (số đã trừ) mà KHÔNG gửi mã voucher.
+  //    => Server không xác thực lại, chỉ tin con số nhận được.
+  //    Đây là lỗ hổng thao túng giá đã ghi chú ở ProductController.postOrder.
+  // ==========================================================================
   const applyVoucher = async () => {
     setVoucherError("");
     setVoucher(null);
@@ -46,7 +111,7 @@ const CartPage = () => {
         code: voucherCode,
         tongtien,
       });
-      setVoucher(res.data);
+      setVoucher(res.data); // {code, mota, phantram, giam, tongtienSauGiam}
     } catch (error) {
       const msg =
         error.response?.data?.error || "Không kiểm tra được mã giảm giá";
@@ -54,6 +119,12 @@ const CartPage = () => {
     }
   };
 
+  // ==========================================================================
+  // ③ CỔNG KIỂM TRA ĐĂNG NHẬP — thay cho việc bọc RequireAuth cả trang
+  // --------------------------------------------------------------------------
+  // ⭐ `state: { from: "/cart" }` là mấu chốt của luồng "quay lại sau đăng nhập":
+  //    Login.jsx đọc lại giá trị này (location.state?.from) và điều hướng về
+  //    đúng giỏ hàng — khách không bị mất mạch mua hàng.
   // Bấm "Xác nhận đơn hàng": đã đăng nhập thì mở form điền thông tin,
   // chưa đăng nhập thì sang trang đăng nhập rồi quay lại giỏ hàng để tiếp tục
   const handleConfirm = () => {
@@ -62,47 +133,80 @@ const CartPage = () => {
       navigate("/Login", { state: { from: "/cart" } });
       return;
     }
-    setShowForm(true);
+    setShowForm(true); // mở form nhập địa chỉ/tên/SĐT người nhận
   };
 
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  // ==========================================================================
+  // ④ ⭐ GỬI ĐƠN HÀNG — POST /order
+  // --------------------------------------------------------------------------
+  // GIẢI THÍCH REGEX SỐ ĐIỆN THOẠI  /^0\d{9}$/  :
+  //     ^     bắt đầu chuỗi
+  //     0     ký tự đầu bắt buộc là số 0
+  //     \d{9} đúng 9 chữ số tiếp theo
+  //     $     kết thúc chuỗi (không cho thừa ký tự)
+  //   => Tổng cộng đúng 10 chữ số, bắt đầu bằng 0. "0912345678" ✓
+  //      "912345678" ✗ (thiếu số 0) · "0912 345 678" ✗ (có dấu cách)
+  //   Backend dùng LẠI ĐÚNG regex này trong postOrder → validate 2 tầng.
+  //
+  // ⚠️ ĐOẠN CODE TRÙNG LẶP: cùng một phép kiểm tra SĐT được viết HAI LẦN liên
+  //    tiếp bên dưới — lần đầu báo bằng alert() (còn thiếu dấu ngoặc đóng
+  //    trong câu thông báo), lần sau báo bằng setOrderError().
+  //    Thực tế lần thứ hai KHÔNG BAO GIỜ CHẠY vì lần đầu đã return.
+  //    Nên xóa khối alert() và chỉ giữ setOrderError() cho nhất quán giao diện.
+  // ==========================================================================
   const handleOrderSubmit = async (e) => {
-    e.preventDefault();
+    e.preventDefault(); // chặn hành vi mặc định của form (tải lại trang)
     setOrderError(""); // xoá lỗi cũ trước mỗi lần đặt hàng
+
+    // Kiểm tra 1: không được để trống 3 trường thông tin nhận hàng
     if (
-      !formData.diachinhan ||
-      !formData.tennguoinhan ||
-      !formData.sdtnguoinhan
+      !formData.diachinhan.trim() ||
+      !formData.tennguoinhan.trim() ||
+      !formData.sdtnguoinhan.trim()
     ) {
       setOrderError("Bạn cần nhập đầy đủ thông tin nhận hàng.");
       return;
     }
+    // Kiểm tra 2: định dạng số điện thoại (xem giải thích regex ở trên)
+    const phoneRegex = /^0\d{9}$/;
+    if (!phoneRegex.test(formData.sdtnguoinhan.trim())) {
+      alert("Số điện thoại không hợp lệ (phải gồm 10 số và bắt đầu bằng số 0.");
+      return;
+    }
+    // ⚠️ KHỐI TRÙNG LẶP — không bao giờ chạy tới vì khối trên đã return
     // Số điện thoại: bắt đầu bằng số 0 và đủ 10 chữ số
     if (!/^0\d{9}$/.test(formData.sdtnguoinhan)) {
       setOrderError("Số điện thoại không hợp lệ (phải gồm 10 chữ số và bắt đầu bằng số 0).");
       return;
     }
+
+    // --- Đóng gói dữ liệu gửi lên server ---
     const data = {
+      // Biến đổi từng dòng giỏ: gộp size/topping/ghi chú vào trường `tensp`
+      // (xem giải thích chi tiết ở hàm itemDisplayName phía trên)
       cart: cart.map((item) => ({
         ...item,
         tensp: itemDisplayName(item) + (item.note ? ` — Ghi chú: ${item.note}` : ""),
       })),
-      name: name,
+      name: name, // ⚠️ định danh bằng TÊN lấy từ localStorage, không phải id trong token
       solongsanpham,
-      tongtien: thanhtien,
-      trangthai: "Chờ xác nhận",
+      tongtien: thanhtien, // ⚠️ gửi số ĐÃ TRỪ voucher; server tin luôn, không tính lại
+      trangthai: "Chờ xác nhận", // trạng thái khởi đầu của vòng đời đơn hàng
       diachinhan: formData.diachinhan,
       tennguoinhan: formData.tennguoinhan,
       sdtnguoinhan: formData.sdtnguoinhan,
     };
     try {
+      // setSubmitting khóa nút "ĐẶT HÀNG" (disabled) trong lúc chờ phản hồi
+      // -> chống bấm nhiều lần tạo ra nhiều đơn trùng. Kỹ thuật đơn giản mà hiệu quả.
       setSubmitting(true);
       await axiosInstance.post("/order", data);
-      clearCart();
-      navigate("/Orders");
+      clearCart(); // đặt thành công -> dọn giỏ (đồng thời xóa localStorage "cart")
+      navigate("/Orders"); // chuyển sang trang theo dõi đơn hàng
     } catch (error) {
       console.error("Error adding order:", error);
       setOrderError(

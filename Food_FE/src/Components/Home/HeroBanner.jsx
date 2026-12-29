@@ -4,25 +4,26 @@ import { Autoplay, Pagination } from "swiper/modules";
 import { NavLink } from "react-router-dom";
 import "swiper/css";
 import "swiper/css/pagination";
+import { publicImageUrl } from "../Common/imageUrl";
 
 const slides = [
   {
-    img: "/hinhanhquan/ha15.jpg?v=3",
+    img: publicImageUrl("/hinhanhquan/ha15.jpg?v=3"),
     alt: "MINTRA Banner 1",
     to: "/list-products",
   },
   {
-    img: "/hinhanhquan/ha7.jpg",
+    img: publicImageUrl("/hinhanhquan/ha7.jpg"),
     alt: "MINTRA Banner 2",
     to: "/list-products",
   },
   {
-    img: "/hinhanhquan/ha9.jpg",
+    img: publicImageUrl("/hinhanhquan/ha9.jpg"),
     alt: "MINTRA Banner 3",
     to: "/list-products",
   },
   {
-    img: "/hinhanhquan/ha10.jpg",
+    img: publicImageUrl("/hinhanhquan/ha10.jpg"),
     alt: "MINTRA Banner 4",
     to: "/list-products",
   },

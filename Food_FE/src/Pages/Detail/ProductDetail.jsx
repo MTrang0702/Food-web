@@ -8,12 +8,37 @@ import { formatCurrencyVND } from "../../Components/Common/finance";
 import ProductComments from "../../Components/Product/ProductComments";
 
 
+// ============================================================================
+// ProductDetail.jsx — ⭐ TRANG CHI TIẾT SẢN PHẨM (chọn size / topping / ghi chú)
+// ----------------------------------------------------------------------------
+// ⭐ CÁCH LẤY DỮ LIỆU: TRỘN 2 NGUỒN
+//   Nguồn 1 — `location.state.product` : do trang danh sách truyền sang qua
+//              navigate("/list-products/detail", { state: { product } })
+//              Chứa: idsp, tensp, giaban, hinhanh, soluong, type_name
+//   Nguồn 2 — API /getDetailProduct    : chứa motasanpham, thuonghieu
+//   Trộn lại:  const newdata = { ...product, ...DetailProduct }
+//              (thuộc tính trùng thì nguồn 2 ghi đè nguồn 1)
+//
+//   ƯU ĐIỂM: hiện được tên/giá/ảnh NGAY, không phải chờ API → cảm giác nhanh.
+//   ⚠️ NHƯỢC ĐIỂM NGHIÊM TRỌNG: F5 hoặc dán link trực tiếp thì
+//      location.state = null → dòng `const { product } = location.state`
+//      NÉM LỖI và TRANG TRẮNG HOÀN TOÀN. Link cũng không chia sẻ được.
+//      HƯỚNG SỬA: đổi route thành /list-products/detail/:idsp rồi lấy id từ
+//      useParams(), gọi API lấy đủ dữ liệu (dùng state chỉ như bộ đệm tăng tốc).
+//
+// ⚠️ BẢNG GIÁ SIZE & TOPPING ĐANG HARD-CODE trong file này, KHÔNG nằm trong CSDL.
+//    Muốn đổi giá topping phải sửa code và build lại. Đồng thời Admin không có
+//    màn hình nào quản lý được. Hướng phát triển: tạo bảng Size/Topping trong DB.
+// ============================================================================
+
+// Bảng phụ phí theo size (cộng thêm vào giá gốc)
 const SIZES = [
-  { label: "S", extra: 0 },
+  { label: "S", extra: 0 }, // size nhỏ: không phụ phí
   { label: "M", extra: 6000 },
   { label: "L", extra: 10000 },
 ];
 
+// Bảng topping, chọn được NHIỀU cái cùng lúc (cộng dồn phụ phí)
 const TOPPINGS = [
   { name: "Trân châu đường đen", price: 8000 },
   { name: "Thạch trái cây", price: 6000 },
@@ -33,6 +58,9 @@ const ProductDetail = () => {
   const { addDetailToCart } = useCart();
   const { isFavorite, toggleFavorite } = useFavorites();
 
+  // ⚠️ Không có `?.` -> vào thẳng URL (state = null) sẽ NÉM LỖI, trắng trang.
+  //    Sửa tối thiểu: const product = location.state?.product;
+  //                   if (!product) return <Navigate to="/list-products" />;
   const { product } = location.state;
 
   useEffect(() => {
@@ -49,8 +77,23 @@ const ProductDetail = () => {
     fetchData();
   }, [product.idsp]);
 
+  // ⭐ TRỘN 2 NGUỒN DỮ LIỆU bằng spread operator.
+  // Thứ tự quan trọng: DetailProduct ĐỨNG SAU nên nếu trùng khóa sẽ ghi đè.
   const newdata = { ...product, ...DetailProduct };
 
+  // ==========================================================================
+  // ⭐ TÍNH PHỤ PHÍ (extraPrice) = phụ phí size + tổng phụ phí các topping
+  // --------------------------------------------------------------------------
+  // Ví dụ: Trà Sữa Matcha 49.000 + size L (10.000) + Kem cheese (10.000)
+  //        + Trân châu (8.000)  →  extraPrice = 28.000
+  //        →  unitPrice = 49.000 + 28.000 = 77.000đ / ly
+  //
+  // useMemo: chỉ tính lại KHI `size` hoặc `selectedToppings` thay đổi.
+  // Gõ ghi chú hay bấm tăng số lượng thì KHÔNG tính lại (tiết kiệm, tránh
+  // chạy .find + .filter + .reduce vô ích ở mỗi lần render).
+  //
+  // `?.extra || 0` : phòng khi size không khớp phần tử nào -> tránh lỗi undefined.
+  // ==========================================================================
   const extraPrice = useMemo(() => {
     const sizeExtra = SIZES.find((s) => s.label === size)?.extra || 0;
     const toppingExtra = TOPPINGS.filter((t) =>
@@ -59,6 +102,8 @@ const ProductDetail = () => {
     return sizeExtra + toppingExtra;
   }, [size, selectedToppings]);
 
+  // Đơn giá thực tế của 1 ly với tùy chọn hiện tại.
+  // Giá trị này được đẩy vào giỏ dưới dạng `giaban` (xem CartContext.addItem).
   const unitPrice = Number(newdata.giaban) + extraPrice;
 
   const increment = () => {
@@ -68,11 +113,17 @@ const ProductDetail = () => {
     if (quantity > 1) setQuantity((prev) => prev - 1);
   };
 
+  // Bật/tắt 1 topping: đã chọn thì bỏ ra, chưa chọn thì thêm vào.
+  // Luôn tạo MẢNG MỚI (filter / spread) chứ không push vào mảng cũ —
+  // React chỉ nhận ra thay đổi khi tham chiếu mảng khác đi (tính bất biến).
   const toggleTopping = (name) =>
     setSelectedToppings((prev) =>
       prev.includes(name) ? prev.filter((t) => t !== name) : [...prev, name]
     );
 
+  // ⭐ THÊM VÀO GIỎ kèm TOÀN BỘ tùy chọn.
+  // CartContext.addItem sẽ dùng {size, toppings} để sinh khóa tổ hợp (buildKey),
+  // và dùng extraPrice để tính `giaban` cuối cùng của dòng giỏ hàng.
   const addToCart = () => {
     addDetailToCart(product, quantity, {
       size,
@@ -80,6 +131,9 @@ const ProductDetail = () => {
       extraPrice,
       note,
     });
+    // Phản hồi thị giác: hiện "✓ Đã thêm vào giỏ" rồi tự ẩn sau 2 giây.
+    // ⚠️ setTimeout không được dọn (clearTimeout) khi component unmount ->
+    //    React có thể cảnh báo cập nhật state trên component đã bị gỡ.
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };

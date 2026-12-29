@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../../Context/CartContext";
+import { useFavorites } from "../../Components/Favorites/FavoritesContext";
 
 // Icon giỏ hàng kèm badge số lượng
 function CartLink({ count, className = "" }) {
@@ -32,18 +33,74 @@ function CartLink({ count, className = "" }) {
     </NavLink>
   );
 }
+// Icon yêu thích kèm badge số lượng
+function FavoriteLink({ count, className = "" }) {
+  return (
+    <NavLink
+      to="/favorites"
+      className={`relative inline-flex items-center justify-center h-9 w-9 rounded-full ring-1 ring-white/20 text-white hover:bg-white/10 transition ${className}`}
+      aria-label={`Yêu thích, ${count} sản phẩm`}
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        className="h-5 w-5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth={2}
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+        />
+      </svg>
+     {count > 0 && (
+        <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-mintra-gold text-mintra-ink text-[10px] font-bold leading-none">
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+    </NavLink>
+  );
+}
+// ============================================================================
+// Navbar.jsx — THANH ĐIỀU HƯỚNG (menu + badge giỏ hàng/yêu thích + đăng xuất)
+// ----------------------------------------------------------------------------
+// ⭐ BA LOGIC ĐÁNG NÊU:
+//
+//   ① MENU BÊN PHẢI ĐỔI THEO TRẠNG THÁI ĐĂNG NHẬP:
+//        đã đăng nhập  → [TÀI KHOẢN] [ĐĂNG XUẤT]
+//        chưa đăng nhập→ [ĐĂNG NHẬP] [ĐĂNG KÝ]
+//
+//   ② BADGE SỐ LƯỢNG lấy trực tiếp từ Context (không cần props):
+//        cartCount     ← useCart()      : Σ quantity của mọi dòng giỏ
+//        favoriteCount ← useFavorites() : số sản phẩm yêu thích
+//      Đây chính là LÝ DO TỒN TẠI của Context — Navbar nằm rất xa trang giỏ
+//      hàng trong cây component, nhưng vẫn cập nhật số ngay khi khách thêm món.
+//      Hiển thị "99+" khi vượt 99 để badge không bị vỡ khung.
+//
+//   ③ ĐỒNG BỘ TRẠNG THÁI ĐĂNG NHẬP KHI CHUYỂN TRANG:
+//      useEffect phụ thuộc [location.pathname] -> mỗi lần đổi URL thì đọc lại
+//      localStorage. Nhờ đó đăng nhập ở /Login xong về trang chủ là menu đổi ngay.
+//      ⚠️ ĐÂY LÀ CÁCH KHẮC PHỤC TẠM cho vấn đề AuthContext không được dùng
+//         (xem ghi chú trong Context/AuthContext.js). Nếu AuthContext hoạt động
+//         đúng thì chỉ cần `const { user } = useAuth()` là React tự cập nhật,
+//         không phải "canh" theo đường dẫn như thế này.
+// ============================================================================
 
 export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false); // trạng thái menu mobile
   const [loggedIn, setLoggedIn] = useState(Boolean(localStorage.getItem("token")));
   const { cart } = useCart();
+  // useMemo: chỉ tính lại tổng khi `cart` đổi, không tính lại khi mở/đóng menu
   const cartCount = useMemo(
     () => cart.reduce((total, item) => total + item.quantity, 0),
     [cart]
   );
-
+   const { count: favoriteCount } = useFavorites();
+  // ⭐ Logic ③: đổi URL -> kiểm tra lại token -> menu phải/trái tự cập nhật
   useEffect(() => {
     setLoggedIn(Boolean(localStorage.getItem("token")));
   }, [location.pathname]);
@@ -59,6 +116,11 @@ export default function Navbar() {
     []
   );
 
+  // ĐĂNG XUẤT: xóa 4 khóa xác thực nhưng GIỮ LẠI "cart" và "favorites"
+  // -> khách đăng xuất rồi vẫn còn giỏ hàng, đăng nhập lại là mua tiếp được.
+  // ⚠️ Đoạn này TRÙNG chức năng với clearAuth() trong utils/session.js
+  //    (bản kia còn xóa thêm "lastActivity"). Nên gọi clearAuth() cho thống nhất.
+  // ⚠️ Cũng không gọi logout() của AuthContext (xem ghi chú ở AuthContext.js).
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
@@ -114,17 +176,8 @@ export default function Navbar() {
                 className="h-full w-full object-cover"
               />
             </button>
-            <button
-              type="button"
-              className="h-9 w-9 rounded-full ring-1 ring-white/20 overflow-hidden"
-              aria-label="English"
-            >
-              <img
-                src="https://flagcdn.com/w40/gb.png"
-                alt="EN"
-                className="h-full w-full object-cover"
-              />
-            </button>
+            
+            <FavoriteLink count={favoriteCount} />
             <CartLink count={cartCount} />
           </div>
 
@@ -155,6 +208,7 @@ export default function Navbar() {
                 </NavLink>
               )
             )}
+            <FavoriteLink count={favoriteCount} className="ml-2" />
             <CartLink count={cartCount} className="ml-2" />
             <div className="ml-3 flex items-center gap-2">
               <button
@@ -168,17 +222,7 @@ export default function Navbar() {
                   className="h-full w-full object-cover"
                 />
               </button>
-              <button
-                type="button"
-                className="h-9 w-9 rounded-full ring-1 ring-white/20 overflow-hidden"
-                aria-label="English"
-              >
-                <img
-                  src="https://flagcdn.com/w40/gb.png"
-                  alt="EN"
-                  className="h-full w-full object-cover"
-                />
-              </button>
+             
             </div>
           </div>
 

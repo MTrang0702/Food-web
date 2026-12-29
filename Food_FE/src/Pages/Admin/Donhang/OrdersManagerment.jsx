@@ -3,8 +3,35 @@ import React, { useState, useEffect } from "react";
 import axiosInstance from "../../../api/axiosConfig";
 import { useNavigate } from "react-router-dom";
 
+// ============================================================================
+// OrdersManagerment.jsx — ⭐ QUẢN LÝ ĐƠN HÀNG (màn hình nghiệp vụ chính của Admin)
+// ----------------------------------------------------------------------------
+// ⭐ VAI TRÒ CỦA ADMIN TRONG VÒNG ĐỜI ĐƠN HÀNG — đẩy đơn qua 2 mốc:
+//
+//   Chờ xác nhận ──[Xác nhận]──> Đang xử lý ──[Giao hàng]──> Đang giao
+//                                                                 │
+//                                                    ★ CHÍNH MỐC NÀY TRỪ KHO
+//                                                      (ProductController
+//                                                       .updateOrderbyId)
+//   Hai mốc còn lại thuộc về khách: [Huỷ đơn] và [Đã nhận hàng] (Pages/Cart/Orders.jsx)
+//
+// ⭐ NÚT HÀNH ĐỘNG HIỆN CÓ ĐIỀU KIỆN theo `order.trangthai` -> Admin KHÔNG THỂ
+//   bấm nhảy cóc trạng thái từ giao diện. (Nhưng gọi thẳng API thì vẫn được —
+//   backend chưa kiểm tra tính hợp lệ của chuyển trạng thái.)
+//
+// ⭐ CÁCH HIỂN THỊ BẰNG TAB (khác Pages/Cart/Orders.jsx vẽ cả 5 nhóm cùng lúc):
+//   `currentStatus` quyết định đang xem nhóm nào; filteredOrders lọc theo
+//   ĐỒNG THỜI 2 điều kiện — đúng trạng thái VÀ khớp từ khóa tên người nhận.
+//
+// ⭐ MẸO GIAO DIỆN: `showDetails` KHÔNG phải dữ liệu từ server mà là cờ do FE
+//   tự thêm vào từng object đơn hàng để nhớ trạng thái mở/đóng bảng chi tiết.
+//
+// ⚠️ order.tennguoinhan có thể null -> .toLowerCase() sẽ ném lỗi và vỡ trang.
+//    Sửa: (order.tennguoinhan || "").toLowerCase()
+// ============================================================================
+
 export default function OrdersManagement() {
-  const [currentStatus, setCurrentStatus] = useState("Chờ xác nhận");
+  const [currentStatus, setCurrentStatus] = useState("Chờ xác nhận"); // tab đang mở
   const [orders, setOrders] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
@@ -39,6 +66,8 @@ export default function OrdersManagement() {
     "Đã hủy",
   ];
 
+  // Bật/tắt bảng chi tiết của MỘT đơn: duyệt cả mảng, chỉ đảo cờ ở đúng đơn
+  // được bấm, các đơn khác giữ nguyên trạng thái mở/đóng của chúng.
   const handleShowDetails = (orderId) => {
     // Toggle the details visibility for the specific order
     setOrders(
@@ -50,11 +79,18 @@ export default function OrdersManagement() {
     );
   };
 
+  // Lọc theo ĐỒNG THỜI 2 điều kiện: đúng tab trạng thái VÀ khớp tên người nhận
+  // ⚠️ tennguoinhan null sẽ ném lỗi — xem cảnh báo ở đầu file
   const filteredOrders = orders.filter(
     (order) =>
       order.trangthai === currentStatus &&
       order.tennguoinhan.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  // ⭐ Gọi CÙNG endpoint PUT /order/:id mà khách hàng dùng.
+  //   Khi newStatus === "Đang giao", backend sẽ chạy thêm nhánh TRỪ TỒN KHO.
+  //   Sau khi đổi, đơn tự biến mất khỏi tab hiện tại và xuất hiện ở tab kế tiếp
+  //   (vì filteredOrders lọc lại theo trạng thái mới).
   const updateOrderStatus = async (id, newStatus) => {
     console.log(id, newStatus);
     try {

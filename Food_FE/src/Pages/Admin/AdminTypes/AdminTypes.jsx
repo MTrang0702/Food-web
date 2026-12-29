@@ -2,10 +2,30 @@ import React, { useState, useEffect } from "react";
 import axiosInstance from "../../../api/axiosConfig";
 import { useNavigate } from "react-router-dom";
 
+// ============================================================================
+// AdminTypes.jsx — QUẢN LÝ LOẠI SẢN PHẨM (danh mục thực đơn)
+// ----------------------------------------------------------------------------
+// ⭐ MẪU "SỬA NGAY TRONG DÒNG" (inline editing) — khác hẳn AdminProducts dùng modal:
+//   State `editType` quyết định dòng nào đang ở chế độ sửa:
+//     editType === null                  → tất cả dòng hiển thị bình thường
+//     editType.idType === type.idType    → ĐÚNG dòng đó biến thành ô <input>,
+//                                          nút [Sửa][Xóa] đổi thành [Cập nhật][Hủy]
+//   Phù hợp khi bảng chỉ có 1 trường cần sửa (type_name) — nhanh gọn hơn modal.
+//
+// ⚠️ RỦI RO NGHIỆP VỤ KHI XÓA LOẠI (điểm quan trọng nên nêu khi báo cáo):
+//   Khóa ngoại fk_sanpham_type khai ON DELETE SET NULL, nên xóa 1 loại sẽ khiến
+//   mọi sản phẩm thuộc loại đó có idType = NULL. Mà API /getProduct dùng
+//   INNER JOIN Type → những sản phẩm ấy BIẾN MẤT khỏi thực đơn khách hàng.
+//   Dữ liệu KHÔNG mất (vẫn thấy trong trang admin nhờ LEFT JOIN), nhưng khách
+//   không mua được nữa. Thông báo lỗi ở handleDeleteType đã dự đoán tình huống
+//   "loại đang được sử dụng", tuy nhiên backend hiện KHÔNG chặn — vẫn xóa được.
+//   Hướng sửa: BE kiểm tra COUNT(*) FROM SanPham WHERE idType = ? > 0 thì từ chối.
+// ============================================================================
+
 const AdminTypes = () => {
   const [types, setTypes] = useState([]);
-  const [newType, setNewType] = useState("");
-  const [editType, setEditType] = useState(null);
+  const [newType, setNewType] = useState(""); // ô nhập thêm loại mới
+  const [editType, setEditType] = useState(null); // dòng đang được sửa tại chỗ
   const navigate = useNavigate();
   const roleuser = localStorage.getItem("role");
   useEffect(() => {
@@ -27,21 +47,33 @@ const AdminTypes = () => {
   };
 
   const handleAddType = async () => {
+    if (!newType.trim()) {
+      alert("Vui lòng nhập tên loại đồ ăn.");
+      return;
+    }  
     try {
       await axiosInstance.post("/Type", { type_name: newType });
       setNewType("");
       fetchData();
     } catch (error) {
       console.error("Error adding type:", error);
+      alert(error.response?.data?.error || "Thêm loại đồ ăn thất bại.");
     }
   };
 
   const handleDeleteType = async (id) => {
+    if (!window.confirm("Bạn có chắc muốn xóa loại đồ ăn này?")) {
+      return;
+    }
     try {
       await axiosInstance.delete(`/Type/${id}`);
       fetchData();
     } catch (error) {
       console.error("Error deleting type:", error);
+      alert(
+        error.response?.data?.error ||
+        "Xóa thất bại — có thể loại này đang được sản phẩm sử dụng."
+      );  
     }
   };
 
@@ -50,6 +82,10 @@ const AdminTypes = () => {
   };
 
   const handleUpdateType = async () => {
+    if (!editType.type_name.trim()) {
+      alert("Tên loại đồ ăn không được để trống.");
+      return;
+    }  
     try {
       await axiosInstance.put(`/Type/${editType.idType}`, {
         type_name: editType.type_name,
@@ -58,6 +94,7 @@ const AdminTypes = () => {
       fetchData();
     } catch (error) {
       console.error("Error updating type:", error);
+      alert(error.response?.data?.error || "Cập nhật loại đồ ăn thất bại.");
     }
   };
   return (

@@ -1,6 +1,6 @@
 Muon chay thi dau tien phai khoi dong mysql = cach 
 an nut window -> powershell -> Chay voi quyen admin 
-paste lenh nay vao net start MySQL96
+paste lenh: net start MySQL96
 
 # 🍰 Sweet House — Tài liệu dự án
 
@@ -94,7 +94,7 @@ mysql -u root -p < Food_Be/database_full_export.sql
 
 | Vai trò   | Email                  | Mật khẩu    | Đăng nhập tại |
 |-----------|------------------------|-------------|---------------|
-| Admin     | adminadmin@gmail.com   | admin123    | /adminLogin   |
+| Admin     | F  | admin123    | /adminLogin   |
 | Khách 01  | customer1@gmail.com    | customer1   | /Login        |
 | Khách 02  | customer2@gmail.com    | customer2   | /Login        |
 | Khách 03  | customer3@gmail.com    | customer3   | /Login        |

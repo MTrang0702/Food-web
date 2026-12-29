@@ -4,6 +4,23 @@ import axiosInstance from "../../api/axiosConfig";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://localhost:3000";
 
+// ============================================================================
+// AdminDashboard.jsx — MÀN HÌNH TỔNG QUAN QUẢN TRỊ
+// ----------------------------------------------------------------------------
+// Chỉ gọi ĐÚNG 1 API: GET /stats — backend đã gom sẵn 6 chỉ số trong 1 lần
+// (xem AdminController.getStats). Cách này tốt hơn nhiều so với việc FE tự
+// tải hết đơn hàng về rồi tự đếm: ít dữ liệu truyền, tính toán ở nơi có sẵn
+// chỉ mục CSDL (COUNT/SUM/GROUP BY của MySQL rất nhanh).
+//
+// ⭐ TOÁN TỬ `??` (nullish coalescing) trong stats?.totalProducts ?? 0
+//   KHÁC với `||`: `??` chỉ thay thế khi giá trị là null/undefined,
+//   còn `||` thay thế cả khi giá trị là 0.
+//   Ở đây rất quan trọng: doanh thu bằng 0 là số liệu THẬT, phải hiện "0 ₫"
+//   chứ không bị hiểu nhầm là "chưa có dữ liệu".
+// ============================================================================
+
+// Bảng màu theo trạng thái — CHUỖI PHẢI KHỚP TUYỆT ĐỐI với giá trị trong CSDL.
+// Có `|| "bg-gray-100"` làm màu dự phòng khi gặp trạng thái lạ (sai chính tả).
 const STATUS_COLOR = {
   "Chờ xác nhận": "bg-yellow-100 text-yellow-800",
   "Đang xử lý":   "bg-blue-100 text-blue-800",
@@ -22,6 +39,9 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Lớp chặn thứ 2 (ProtectedRoute đã chặn ở tầng route rồi).
+    // Cách viết phòng thủ này lặp lại ở AdminProducts, AdminNews, AdminTypes,
+    // OrdersManagerment — nên gom lại thành 1 hook dùng chung cho gọn.
     const role = localStorage.getItem("role");
     if (role === "Customer" || !role) { navigate("/adminLogin"); return; }
     axiosInstance.get("/stats")

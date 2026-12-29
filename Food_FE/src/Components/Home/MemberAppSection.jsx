@@ -1,7 +1,8 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
+import { publicImageUrl } from "../Common/imageUrl";
 
-const BANNER_URL = "/hinhanhquan/ha14.jpg";
+const BANNER_URL = publicImageUrl("/hinhanhquan/ha14.jpg");
 
 export default function MemberAppSection() {
   return (

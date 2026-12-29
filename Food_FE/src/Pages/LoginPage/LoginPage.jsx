@@ -15,7 +15,7 @@ const LoginPage = () => {
     <div
   className="flex flex-col items-center justify-center min-h-screen md:py-2 bg-cover bg-center"
   style={{
-    backgroundImage: 'url("hinhanhquan/ha5.jpg")',
+    backgroundImage: "url(/hinhanhquan/ha5.jpg)",
     backgroundSize: "cover",
     backgroundPosition: "center",
     backgroundRepeat: "no-repeat"

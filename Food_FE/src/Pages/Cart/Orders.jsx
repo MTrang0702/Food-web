@@ -3,9 +3,36 @@ import React, { useEffect, useState } from "react";
 import axiosInstance from "../../api/axiosConfig";
 import { formatCurrencyVND } from "../../Components/Common/finance";
 
+// ============================================================================
+// Orders.jsx — TRANG THEO DÕI ĐƠN HÀNG CỦA KHÁCH
+// ----------------------------------------------------------------------------
+// ⭐ CÁCH HIỂN THỊ: KHÔNG lọc bằng tab, mà VẼ RA CẢ 5 NHÓM TRẠNG THÁI cùng lúc,
+//   mỗi nhóm là 1 khối riêng. Người dùng thấy toàn cảnh đơn hàng của mình.
+//   Kỹ thuật: mảng 5 trạng thái .map() ra 5 khối, mỗi khối .filter() các đơn
+//   khớp trạng thái đó.
+//   (Đối chiếu: trang Admin/OrdersManagerment dùng TAB — chỉ hiện 1 nhóm.)
+//
+// ⭐ HAI NÚT HÀNH ĐỘNG hiện có ĐIỀU KIỆN theo trạng thái:
+//     "Chờ xác nhận" → nút [Huỷ đơn]        → chuyển "Đã hủy"
+//     "Đang giao"    → nút [Đã nhận hàng]   → chuyển "Đã giao"
+//   Hai mốc còn lại ("Đang xử lý" → "Đang giao") thuộc quyền Admin.
+//   => Vòng đời đơn hàng được CHIA ĐÔI trách nhiệm giữa khách và quản trị viên.
+//
+// ⚠️ BA ĐIỂM CẦN LƯU Ý:
+//   (a) Gọi /order/${nameuser} — định danh bằng TÊN từ localStorage.
+//       Sửa localStorage.Name thành tên người khác là xem được đơn của họ
+//       (xem cảnh báo trong router.js và ProductController.getOrder).
+//   (b) Cập nhật LẠC QUAN: setOrders ngay sau khi API thành công, không gọi
+//       lại danh sách. Nếu server ghi lỗi thì giao diện hiển thị sai.
+//   (c) Route /Orders không bọc RequireAuth -> vào khi chưa đăng nhập sẽ nhận
+//       401 và hiện 5 khối rỗng thay vì chuyển hướng về trang đăng nhập.
+// ============================================================================
+
 const Orders = () => {
   const [orders, setOrders] = useState([]);
-  const nameuser = localStorage.getItem("Name");
+  const nameuser = localStorage.getItem("Name"); // ⚠️ xem cảnh báo (a)
+  // openDetails: object dạng { 12: true, 15: false } — nhớ đơn nào đang mở chi tiết.
+  // Dùng object thay vì mảng để tra cứu O(1) theo id và mở nhiều đơn cùng lúc.
   const [openDetails, setOpenDetails] = useState({});
 
   useEffect(() => {
@@ -21,11 +48,15 @@ const Orders = () => {
     fetchOrders();
   }, [nameuser]);
 
+  // Đổi trạng thái đơn — dùng chung cho cả nút [Huỷ đơn] và [Đã nhận hàng].
+  // Gọi ĐÚNG endpoint mà Admin cũng dùng: PUT /order/:iddonhang
   const updateOrderStatus = async (id, newStatus) => {
     try {
       await axiosInstance.put(`/order/${id}`, {
         trangthai: newStatus,
       });
+      // Cập nhật cục bộ thay vì gọi lại API -> giao diện đổi tức thì.
+      // Đơn sẽ tự "nhảy" sang khối trạng thái khác vì .filter() chạy lại khi render.
       // Cập nhật trạng thái trong giao diện
       setOrders(
         orders.map((order) =>
@@ -48,6 +79,10 @@ const Orders = () => {
     <div className="max-w-4xl mx-auto py-6">
       <h1 className="text-3xl font-bold text-center mb-8 uppercase">Orders</h1>
 
+      {/* ⭐ Vẽ 5 KHỐI trạng thái. Chuỗi trạng thái phải khớp CHÍNH XÁC (kể cả
+          dấu tiếng Việt) với giá trị lưu trong cột `trangthai` của bảng DonHang,
+          và khớp với AdminDashboard/OrdersManagerment — chỉ sai 1 dấu là đơn
+          hàng "biến mất" khỏi mọi màn hình. Nên tách ra file hằng số dùng chung. */}
       {/* Các trạng thái đơn hàng */}
       {["Chờ xác nhận", "Đang xử lý", "Đang giao", "Đã giao", "Đã hủy"].map(
         (status) => (

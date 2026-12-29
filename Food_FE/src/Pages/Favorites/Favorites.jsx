@@ -16,29 +16,12 @@ export default function Favorites() {
       navigate("/Login");
       return;
     }
-    addToCart({
-      idSanPham: item.idSanPham,
-      name: item.name,
-      gia: item.gia,
-      hinhanh: item.hinhanh,
-      quantity: 1,
-    });
+    addToCart(item);
   };
 
   return (
     <div>
-      <section className="hl-hero">
-        <div className="hl-container py-14 md:py-20 text-white">
-          <div className="hl-eyebrow text-mintra-gold">Yêu thích</div>
-          <h1 className="mt-2 font-display text-4xl md:text-5xl font-bold text-mintra-gold">
-            SẢN PHẨM BẠN ĐÃ LƯU
-          </h1>
-          <p className="mt-2 max-w-xl text-white/85">
-            Danh sách món ăn yêu thích của bạn – quay lại bất kỳ lúc nào để đặt hàng nhanh.
-          </p>
-        </div>
-      </section>
-
+      
       <section className="hl-section-tight">
         <div className="hl-container">
           <div className="flex items-center justify-between mb-6">
@@ -54,26 +37,24 @@ export default function Favorites() {
 
           {items.length === 0 ? (
             <div className="py-20 text-center">
-              <div className="text-6xl mb-4">❤️</div>
-              <p className="text-mintra-brown/70 mb-4">Bạn chưa có sản phẩm yêu thích nào.</p>
-              <NavLink to="/list-products" className="hl-btn-primary hl-btn-lg">
+              <NavLink to="/list-products" className="mt-4 rounded-2xl border border-orange-600 bg-white px-4 py-2 text-orange-600 shadow-md transition duration-200 ease-in hover:bg-orange-600 hover:text-white">
                 Khám phá thực đơn
               </NavLink>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
               {items.map((item) => (
-                <article key={item.idSanPham} className="hl-product-card group">
+                <article key={item.idsp} className="hl-product-card group">
                   <div className="relative overflow-hidden">
                     <NavLink to="/list-products">
                       <img
                         src={productImageUrl(item.hinhanh)}
-                        alt={item.name}
+                        alt={item.tensp}
                         className="w-full h-44 object-cover group-hover:scale-105 transition duration-500"
                       />
                     </NavLink>
                     <button
-                      onClick={() => removeFavorite(item.idSanPham)}
+                      onClick={() => removeFavorite(item.idsp)}
                       className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white shadow flex items-center justify-center text-mintra-red hover:scale-110 transition"
                       title="Bỏ yêu thích"
                     >
@@ -82,10 +63,10 @@ export default function Favorites() {
                   </div>
                   <div className="p-3">
                     <h3 className="font-bold text-mintra-brown line-clamp-2 min-h-[48px]">
-                      {item.name}
+                      {item.tensp}
                     </h3>
                     <div className="mt-2 hl-price">
-                      {Number(item.gia).toLocaleString("vi-VN")}₫
+                      {Number(item.giaban).toLocaleString("vi-VN")}₫
                     </div>
                     <button
                       onClick={() => handleAddToCart(item)}

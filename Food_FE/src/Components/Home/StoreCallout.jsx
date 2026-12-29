@@ -1,7 +1,8 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
+import { publicImageUrl } from "../Common/imageUrl";
 
-const STORE_IMG = "/hinhanhquan/ha6.jpg";
+const STORE_IMG = publicImageUrl("/hinhanhquan/ha6.jpg");
 
 export default function StoreCallout() {
   return (

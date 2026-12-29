@@ -1,6 +1,29 @@
 import axiosInstance from "../api/axiosConfig";
 import React, { useState } from "react";
 
+// ============================================================================
+// SignUpForm.jsx — FORM ĐĂNG KÝ TÀI KHOẢN
+// ----------------------------------------------------------------------------
+// LUỒNG: kiểm tra rỗng → kiểm tra quy tắc mật khẩu → POST /register
+//        → xóa trắng các ô → setIsLogin(true) để lật về form Đăng nhập
+//
+// ⭐ VALIDATE MẬT KHẨU 2 TẦNG (câu hỏi kinh điển khi bảo vệ: "sao phải kiểm 2 lần?"):
+//     TẦNG FE (ngay dưới đây)  : báo lỗi TỨC THÌ, không tốn 1 vòng gọi mạng → UX tốt
+//     TẦNG BE (isValidPassword trong ProductController) : CHỐT CHẶN THẬT,
+//              vì người dùng có thể tắt JS hoặc gọi API bằng Postman
+//   Quy tắc phải GIỐNG HỆT nhau ở cả 2 nơi: ≥ 8 ký tự, có ít nhất 1 chữ và 1 số.
+//   (Cùng quy tắc này còn được lặp lần thứ 3 ở Pages/Profile/Profile.jsx khi đổi
+//    mật khẩu — nếu sau này muốn siết quy tắc thì phải sửa đủ CẢ BA CHỖ.)
+//
+// ⭐ CƠ CHẾ LẬT FORM: LoginPage.jsx giữ state `isLogin`, truyền hàm setIsLogin
+//    xuống cả 2 component con để chúng gọi ngược lên đổi form. Đây là mẫu
+//    "lifting state up" — nâng state lên component cha chung.
+//
+// ⚠️ role: "Customer" được gửi từ CLIENT. Backend nhận nguyên xi, nên gọi API
+//    trực tiếp với role:"Admin" là tự tạo được tài khoản quản trị
+//    (xem cảnh báo trong ProductController.register).
+// ============================================================================
+
 const SignUpForm = ({ setIsLogin }) => {
   const [registerName, setRegisterName] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
@@ -30,9 +53,9 @@ const SignUpForm = ({ setIsLogin }) => {
 
     try {
       const response = await axiosInstance.post("/register", {
-        ten: registerName,
-        email: registerEmail,
-        password: registerPassword,
+        ten: registerName.trim(),
+        email: registerEmail.trim(),
+        password: registerPassword.trim(),
         role: "Customer",
       });
 

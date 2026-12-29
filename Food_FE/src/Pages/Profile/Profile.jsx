@@ -2,9 +2,52 @@ import axiosInstance from "../../api/axiosConfig";
 import React, { useEffect, useState } from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import { Fragment } from "react";
+import { useNavigate } from "react-router-dom";
 import { formatDate } from "../../Components/Common/finance";
+// ============================================================================
+// Profile.jsx — TRANG HỒ SƠ CÁ NHÂN (xem + sửa thông tin + đổi mật khẩu)
+// ----------------------------------------------------------------------------
+// GỒM 1 TRANG XEM + 2 MODAL (dùng thư viện @headlessui/react):
+//   Modal A: cập nhật thông tin (giới tính, ngày sinh, SĐT, tuổi)
+//   Modal B: đổi mật khẩu (mật khẩu cũ + mật khẩu mới)
+//
+// ⭐ LOGIC "ÉP HOÀN THIỆN HỒ SƠ" (đáng nêu khi báo cáo):
+//   useEffect thứ 2 kiểm tra: nếu BẤT KỲ trường nào trong 4 trường
+//   (gioitinh, ngaysinh, sdt, tuoi) đang NULL thì TỰ ĐỘNG bật modal cập nhật.
+//   Người dùng mới đăng ký vào /profile lần đầu sẽ bị yêu cầu điền ngay.
+//   ⚠️ Modal vẫn đóng được bằng nút X -> chỉ là "nhắc nhở", không bắt buộc thật.
+//
+// ⭐ BỐN TẦNG VALIDATE khi cập nhật thông tin (xem handleSubmit):
+//   ① Không được để trống bất kỳ trường nào
+//   ② Tuổi phải là SỐ NGUYÊN ≥ 1
+//   ③ ⭐ Tuổi phải KHỚP với ngày sinh (dùng hàm calculateAge bên dưới)
+//   ④ SĐT đúng định dạng /^0\d{9}$/
+//   Tầng ③ là ràng buộc CHÉO giữa 2 trường — điểm hay của phần kiểm tra dữ liệu.
+//   ⚠️ CẢ 4 TẦNG CHỈ CÓ Ở FRONTEND. Backend (updateProfile) nhận gì ghi nấy.
+// ============================================================================
 
+// ⭐ TÍNH TUỔI CHÍNH XÁC TỪ NGÀY SINH (dạng "YYYY-MM-DD")
+//   KHÔNG chỉ lấy hiệu 2 năm, mà còn xét đã QUA SINH NHẬT NĂM NAY CHƯA:
+//     - Tháng hiện tại < tháng sinh                        -> chưa tới sinh nhật
+//     - Cùng tháng nhưng ngày hiện tại < ngày sinh         -> chưa tới sinh nhật
+//     Cả 2 trường hợp đều phải TRỪ ĐI 1 tuổi.
+//   Ví dụ: sinh 20/12/2000, hôm nay 07/08/2026
+//          2026 − 2000 = 26, nhưng tháng 8 < tháng 12 -> tuổi thật là 25.
+const calculateAge = (birthDateString) => {
+  const birthDate = new Date(birthDateString);
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDiff = today.getMonth() - birthDate.getMonth();
+  if (
+    monthDiff < 0 ||
+    (monthDiff === 0 && today.getDate() < birthDate.getDate())
+  ) {
+    age--;
+  }
+  return age;
+};
 export default function Profile() {
+  const navigate = useNavigate();
   const [dataprofile, setdataprofile] = useState();
   const [Error, setError] = useState("");
   const [modalUpdateProfile, setmodalUpdateProfile] = useState(false);
@@ -19,6 +62,8 @@ export default function Profile() {
     oldPassword: "",
     newPassword: "",
   });
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
 
   const Name = localStorage.getItem("Name");
 
@@ -37,6 +82,8 @@ export default function Profile() {
     fetchData();
   }, [Name]);
 
+  // ⭐ ÉP HOÀN THIỆN HỒ SƠ: thiếu bất kỳ trường nào -> tự bật modal cập nhật.
+  // Effect này phụ thuộc [dataprofile] nên chỉ chạy SAU KHI API trả dữ liệu về.
   useEffect(() => {
     if (dataprofile) {
       if (
@@ -75,16 +122,44 @@ export default function Profile() {
     ) {
       setError("Vui lòng điền đầy đủ thông tin.");
       return;
-    } else {
-      setError("");
-    }
+    } 
+    // 1. Tuổi phải là số tự nhiên >= 1
+  const tuoiNumber = Number(formData.tuoi);
+  if (!Number.isInteger(tuoiNumber) || tuoiNumber < 1) {
+    setError("Tuổi phải là số tự nhiên lớn hơn hoặc bằng 1.");
+    return;
+  }
 
+  // ⭐ 2. RÀNG BUỘC CHÉO: tuổi nhập vào phải TRÙNG với tuổi tính từ ngày sinh.
+  //    Chống dữ liệu mâu thuẫn kiểu "sinh 2005 mà khai 40 tuổi".
+  //    Thông báo lỗi còn nêu luôn con số đúng để người dùng biết sửa thế nào.
+  const calculatedAge = calculateAge(formData.ngaysinh);
+  if (calculatedAge !== tuoiNumber) {
+    setError(
+      `Tuổi không khớp với ngày sinh (tuổi tính theo ngày sinh là ${calculatedAge}).`
+    );
+    return;
+  }
+  // 3. Kiểm tra định dạng số điện thoại
+  const phoneRegex = /^0\d{9}$/;
+  if (!phoneRegex.test(formData.sdt.trim())) {
+    setError("Số điện thoại không hợp lệ (phải gồm 10 số và bắt đầu bằng số 0).");
+    return;
+  }
+
+  setError("");
+  console.log(formData);
+  
+
+    // ⚠️ KHỐI KIỂM TRA SĐT TRÙNG LẶP — giống hệt tầng ④ ở ngay phía trên
+    //    (chỉ khác là không có .trim()). Không bao giờ chạy tới vì khối trên
+    //    đã return khi sai. Nên xóa. Lỗi trùng lặp này lặp lại y hệt ở Cart.jsx.
     // Số điện thoại: bắt đầu bằng số 0 và đủ 10 chữ số
     if (!/^0\d{9}$/.test(formData.sdt)) {
-      setError("Số điện thoại không hợp lệ (phải gồm 10 chữ số và bắt đầu bằng số 0).");
+      setError("Số điện thoại không hợp lệ (phải gồm 10 số và bắt đầu bằng số 0).");
       return;
     }
-    console.log(formData);
+    console.log(formData); // ⚠️ console.log sót lại, nên bỏ khi nộp bài
     try {
       const Name = localStorage.getItem("Name");
 
@@ -93,13 +168,15 @@ export default function Profile() {
         Name,
       });
 
+      // Cập nhật lạc quan: trộn dữ liệu vừa nhập vào state hiện có, không gọi
+      // lại /getProfile -> thông tin trên trang đổi ngay lập tức.
       // Cập nhật dữ liệu trên client
       setdataprofile((prevData) => ({
         ...prevData,
         ...formData,
       }));
 
-      setmodalUpdateProfile(false);
+      setmodalUpdateProfile(false); // đóng modal
     } catch (err) {
       setError(
         err.response?.data?.message || "Đã xảy ra lỗi, vui lòng thử lại."
@@ -107,9 +184,23 @@ export default function Profile() {
     }
   };
 
+  // ==========================================================================
+  // ĐỔI MẬT KHẨU — BA TẦNG KIỂM TRA TRƯỚC KHI GỬI
+  //   ① Không được để trống mật khẩu cũ / mới
+  //   ② Mật khẩu mới phải KHÁC mật khẩu cũ
+  //   ③ Mật khẩu mới đạt quy tắc: ≥ 8 ký tự, có cả chữ và số
+  //      (quy tắc này lặp lại lần thứ 3 trong dự án — xem SignUpForm.jsx)
+  // Sau đó server còn xác thực lại mật khẩu cũ bằng bcrypt.compare
+  // (ProductController.updatepassword) -> tổng cộng 4 lớp bảo vệ.
+  //
+  // ⚠️ Đổi mật khẩu thành công KHÔNG đăng xuất và KHÔNG cấp token mới.
+  //    Token cũ vẫn dùng được suốt 7 ngày. Thực tế nên buộc đăng nhập lại.
+  // ⚠️ Nhiều console.log(formChangePassword) đang IN MẬT KHẨU THÔ ra console —
+  //    phải xóa trước khi nộp/triển khai.
+  // ==========================================================================
   const handleChangePasswordSubmit = async (e) => {
     e.preventDefault();
-    console.log(formChangePassword);
+    console.log(formChangePassword); // ⚠️ in mật khẩu ra console — cần xóa
     if (!formChangePassword.oldPassword || !formChangePassword.newPassword) {
       setError("Vui lòng điền đầy đủ thông tin.");
       console.log("Vui lòng điền đầy đủ thông tin.");
@@ -199,8 +290,24 @@ export default function Profile() {
                   </div>
                 </div>
                 <div className="mt-10 py-10 border-t border-gray-300 text-center">
-                  <div className="flex flex-wrap justify-center">
-                    <div className="w-full lg:w-9/12 px-4">
+                  <div className="flex flex-wrap justify-center gap-3">
+                    <div className="w-full lg:w-auto px-4">
+                      <button
+                        onClick={() => setmodalUpdateProfile(true)}
+                        className="py-2.5 px-8 rounded-lg border border-orange-600 bg-white text-orange-600 shadow-md transition duration-200 ease-in hover:bg-orange-600 hover:text-white"
+                      >
+                        Cập nhật thông tin
+                      </button>
+                    </div>
+                    <div className="w-full lg:w-auto px-4">
+                      <button
+                        onClick={() => navigate("/Orders")}
+                        className="py-2.5 px-8 rounded-lg border border-orange-600 bg-white text-orange-600 shadow-md transition duration-200 ease-in hover:bg-orange-600 hover:text-white"
+                      >
+                        Xem đơn hàng
+                      </button>
+                    </div>
+                    <div className="w-full lg:w-auto px-4">
                       <button
                         onClick={() => setmmodalUpdatePassword(true)}
                         className="py-2.5 px-8 rounded-lg border border-orange-600 bg-white text-orange-600 shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in"
@@ -219,7 +326,7 @@ export default function Profile() {
         <Dialog
           as="div"
           className="relative z-10"
-          onClose={() => setmodalUpdateProfile(false)}
+          onClose={() => setmmodalUpdatePassword(false)}
         >
           <Transition.Child
             as={Fragment}
@@ -259,30 +366,48 @@ export default function Profile() {
                       >
                         Mật khẩu cũ
                       </label>
-                      <input
-                        type="password"
-                        name="oldPassword"
-                        value={formChangePassword.oldPassword}
-                        onChange={handleChangePassword}
-                        className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md py-2 px-4"
-                      />
-                    </div>
+                      <div className="relative">
+                       <input
+                         type={showOldPassword ? "text" : "password"}
+                         name="oldPassword"
+                         value={formChangePassword.oldPassword}
+                         onChange={handleChangePassword}
+                         className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md py-2 px-4 pr-12"
+                       />
+                       <button
+                         type="button"
+                         onClick={() => setShowOldPassword(!showOldPassword)}
+                         className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-500"
+                       >
+                         {showOldPassword ? "Ẩn" : "Hiện"}
+                       </button>
+                     </div>
+                    </div> 
                     <div className="mt-2">
                       <label
                         htmlFor="newPassword"
                         className="block text-sm font-medium text-gray-700"
-                      >
+                      >  
                         Mật khẩu mới
                       </label>
-                      <input
-                        type="password"
-                        name="newPassword"
-                        value={formChangePassword.newPassword}
-                        onChange={handleChangePassword}
-                        className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md py-2 px-4"
-                      />
-                    </div>
-                    <div className="mt-4">
+                      <div className="relative">
+                       <input
+                         type={showNewPassword ? "text" : "password"}
+                         name="newPassword"
+                         value={formChangePassword.newPassword}
+                         onChange={handleChangePassword}
+                         className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md py-2 px-4 pr-12"
+                        />
+                        <button
+                         type="button"
+                         onClick={() => setShowNewPassword(!showNewPassword)}
+                         className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-500"
+                         >
+                         {showNewPassword ? "Ẩn" : "Hiện"}
+                       </button>
+                      </div>
+                    </div>  
+                    <div className="mt-4"> 
                       <button
                         type="submit"
                         className="inline-flex justify-center rounded-md border border-transparent bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"

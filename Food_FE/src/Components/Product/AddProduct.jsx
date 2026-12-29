@@ -1,6 +1,36 @@
 import React, { useEffect, useRef, useState } from "react";
 import axiosInstance from "../../api/axiosConfig";
 
+// ============================================================================
+// AddProduct.jsx — MODAL THÊM SẢN PHẨM MỚI (Admin)
+// ----------------------------------------------------------------------------
+// ⭐ ĐIỂM KỸ THUẬT QUAN TRỌNG NHẤT: DÙNG FormData ĐỂ GỬI KÈM FILE ẢNH
+//
+//   Request thường (JSON) KHÔNG gửi được file nhị phân. Phải dùng FormData,
+//   trình duyệt sẽ tự đặt Content-Type: multipart/form-data kèm boundary.
+//   Ở phía server, multer (khai báo trong router.js) tách gói này ra:
+//       các trường text → req.body
+//       file ảnh        → req.file
+//   Tên "hinhanh" trong formData.append("hinhanh", file) PHẢI KHỚP CHÍNH XÁC
+//   với upload.single("hinhanh") ở router.js, sai tên là mất ảnh.
+//
+//   ⚠️ TUYỆT ĐỐI KHÔNG tự set header Content-Type khi gửi FormData — nếu tự đặt
+//      sẽ thiếu chuỗi `boundary` và server không parse được. Ở đây code không
+//      đặt gì cả → đúng.
+//
+// ⭐ BỐN TẦNG VALIDATE trước khi gửi (handleSubmit):
+//   ① Tên sản phẩm không được rỗng
+//   ② Số lượng phải là SỐ NGUYÊN ≥ 0  (Number.isInteger chặn cả "5.5")
+//   ③ Giá bán phải > 0                 (không cho món giá 0đ hoặc âm)
+//   ④ Bắt buộc chọn ảnh
+//   ⚠️ Backend KHÔNG kiểm tra lại bất kỳ điều nào — gọi API trực tiếp là ghi
+//      được sản phẩm giá âm vào CSDL. Nên bổ sung validate ở createProduct.
+//
+// ⚠️ `instanceof File` đảm bảo chỉ append khi thực sự có file, tránh gửi chuỗi rỗng.
+// ⚠️ Nút [Hủy] thiếu type="button" -> mặc định là submit, bấm Hủy sẽ kích hoạt
+//    luôn cả form. (UpdateProduct.jsx đã ghi đúng type="button".)
+// ============================================================================
+
 export default function AddProduct({ close }) {
   const [product, setProduct] = useState({
     tensp: "",
@@ -53,6 +83,27 @@ export default function AddProduct({ close }) {
   }, []);
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!product.tensp.trim()) {
+    alert("Vui lòng nhập tên sản phẩm.");
+    return;
+    }
+
+    const soluongNumber = Number(product.soluong);
+    if (product.soluong === "" || !Number.isInteger(soluongNumber) || soluongNumber < 0) {
+    alert("Số lượng phải là số nguyên và không được âm.");
+    return;
+    }
+
+    const giabanNumber = Number(product.giaban);
+    if (product.giaban === "" || isNaN(giabanNumber) || giabanNumber <= 0) {
+    alert("Giá bán phải là số lớn hơn 0.");
+    return;
+    }
+
+    if (!product.hinhanh) {
+    alert("Vui lòng chọn ảnh cho sản phẩm.");
+    return;
+    }
 
     const formData = new FormData();
     formData.append("tensp", product.tensp);

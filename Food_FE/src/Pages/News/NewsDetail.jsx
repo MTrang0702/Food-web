@@ -1,4 +1,3 @@
-import { productImageUrl } from "../../Components/Common/imageUrl";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import axiosInstance from "../../api/axiosConfig";
@@ -46,10 +45,7 @@ export default function NewsDetail() {
     };
   }, [id]);
 
-  const heroSrc = useMemo(() => {
-    if (!item?.hinhanh) return "";
-    return productImageUrl(item.hinhanh);
-  }, [item]);
+  const heroSrc = useMemo(() => "/hinhanhquan/ha6.jpg", []);
 
   return (
     <section className="hl-section bg-white">
@@ -92,6 +88,7 @@ export default function NewsDetail() {
                 className="absolute inset-0 w-full h-full object-cover"
                 loading="eager"
                 fetchPriority="high"
+                fallbackSrc="/highlandWhiteLogo.png"
               />
             )}
           </div>

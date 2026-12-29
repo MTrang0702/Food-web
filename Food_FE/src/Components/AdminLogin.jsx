@@ -2,9 +2,34 @@ import axiosInstance from "../api/axiosConfig";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+// ============================================================================
+// AdminLogin.jsx — FORM ĐĂNG NHẬP QUẢN TRỊ
+// ----------------------------------------------------------------------------
+// Khác Login.jsx ở 3 điểm:
+//   ① Gọi /loginAdmin (endpoint chặn role "Customer" ngay tại server)
+//   ② Luôn điều hướng về /admin, không có logic "quay lại trang cũ"
+//   ③ Gọi localStorage.clear() để dọn sạch phiên cũ trước khi đăng nhập
+//
+// ⚠️ BA VẤN ĐỀ CỦA FILE NÀY (nên nêu trong phần hạn chế):
+//
+//   (a) localStorage.clear() ĐẶT NGAY TRONG THÂN COMPONENT (dòng dưới), tức là
+//       chạy MỖI LẦN RENDER, và xóa SẠCH mọi khóa — kể cả "cart" và "favorites".
+//       => Khách đang có giỏ hàng, vô tình bấm vào link "Đăng nhập tư cách quản
+//          trị viên" ở cuối form Login là MẤT TOÀN BỘ GIỎ HÀNG.
+//       Sửa: chỉ xóa các khóa xác thực (dùng clearAuth() trong utils/session.js)
+//       và đặt trong useEffect thay vì thân component.
+//
+//   (b) KHÔNG có state `error` -> đăng nhập sai chỉ ghi console.error, màn hình
+//       đứng im không báo gì. Login.jsx đã làm đúng phần này (có setError).
+//
+//   (c) Không gọi touchSession() -> lastActivity chưa được đặt sau khi đăng nhập.
+//       May mắn là isIdleExpired() trả false khi chưa có mốc, nên không lỗi,
+//       nhưng nên bổ sung cho nhất quán với Login.jsx.
+// ============================================================================
+
 const AdminLogin = ({ setIsLogin }) => {
   const navigate = useNavigate(); // Sử dụng useNavigate hook để truy cập vào navigate của router
-  localStorage.clear();
+  localStorage.clear(); // ⚠️ xem cảnh báo (a) ở trên — xóa cả giỏ hàng, chạy mỗi lần render
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false); // bật/tắt hiện mật khẩu
@@ -43,7 +68,7 @@ const AdminLogin = ({ setIsLogin }) => {
     <div
       className="flex justify-center items-center h-screen bg-cover bg-center"
       style={{
-        backgroundImage: 'url("hinhanhquan/ha5.jpg")',
+        backgroundImage: "url(/hinhanhquan/ha5.jpg)",
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",

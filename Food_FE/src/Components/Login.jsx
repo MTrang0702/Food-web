@@ -3,9 +3,33 @@ import React, { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { touchSession } from "../utils/session";
 
+// ============================================================================
+// Login.jsx — FORM ĐĂNG NHẬP KHÁCH HÀNG
+// ----------------------------------------------------------------------------
+// ⭐ HAI LOGIC ĐÁNG NÊU KHI BÁO CÁO:
+//
+//   ① "QUAY LẠI TRANG CŨ SAU KHI ĐĂNG NHẬP" (redirect-after-login)
+//      Kịch bản: khách đang ở /cart, bấm "Xác nhận đơn hàng" nhưng chưa đăng nhập.
+//        Cart.jsx  : navigate("/Login", { state: { from: "/cart" } })
+//        Login.jsx : đọc location.state.from  →  đăng nhập xong quay về /cart
+//      Nếu vào thẳng /Login thì state rỗng, mặc định về trang chủ "/".
+//      Đây là chi tiết UX nhỏ nhưng thể hiện sự chỉn chu của luồng mua hàng.
+//
+//   ② PHÂN LUỒNG THEO VAI TRÒ: role === "Admin" thì đá thẳng vào /admin,
+//      Customer thì quay về `from`.
+//
+// LƯU 4 KHÓA VÀO localStorage sau khi đăng nhập thành công:
+//   token       -> axiosConfig tự đính vào mọi request
+//   role        -> ProtectedRoute dùng để chặn/cho vào trang admin
+//   Name        -> dùng làm khóa tra cứu ở /getProfile, /order/:name (xem cảnh
+//                  báo trong ProductController về việc định danh bằng tên)
+//   idnguoidung -> ProductComments dùng để biết bình luận nào là của mình
+// ============================================================================
+
 const LoginForm = ({ setIsLogin }) => {
   const navigate = useNavigate(); // Sử dụng useNavigate hook để truy cập vào navigate của router
   const location = useLocation();
+  // ⭐ Logic ①: đọc trang cần quay lại. `?.` tránh lỗi khi state = null.
   // Trang cần quay lại sau khi đăng nhập (vd: /cart). Mặc định về trang chủ.
   const from = location.state?.from || "/";
 
@@ -27,14 +51,17 @@ const LoginForm = ({ setIsLogin }) => {
           email,
           password,
         });
+        // Bóc 4 giá trị backend trả về (xem ProductController.Login)
         const { token, Name, role, idnguoidung } = response.data;
         localStorage.setItem("role", role);
         localStorage.setItem("token", token);
         localStorage.setItem("Name", Name);
+        // Dùng != null (2 dấu =) để bắt cả null lẫn undefined trong 1 phép so sánh
         if (idnguoidung != null)
           localStorage.setItem("idnguoidung", String(idnguoidung));
-        touchSession(); // bắt đầu đếm thời gian không hoạt động
+        touchSession(); // đóng mốc thời gian: bắt đầu đếm 1 giờ idle-timeout
 
+        // ⭐ Logic ②: phân luồng theo vai trò
         if (role === "Admin") {
           navigate("/admin");
         } else {
@@ -42,6 +69,11 @@ const LoginForm = ({ setIsLogin }) => {
         }
       } catch (err) {
         console.error("Lỗi khi gọi API:", err);
+        // ⭐ XỬ LÝ LỖI THÔNG MINH: backend trả lỗi ở 2 ĐỊNH DẠNG KHÁC NHAU —
+        //   res.send("Mật khẩu không hợp lệ.")        -> data là CHUỖI
+        //   res.json({ message: "..." })              -> data là OBJECT
+        // Đoạn typeof này xử lý được cả hai, nếu không sẽ hiện "[object Object]".
+        // Quan trọng: KHÔNG lưu token khi thất bại -> người dùng vẫn ở trạng thái chưa đăng nhập.
         // Hiển thị thông báo lỗi cho người dùng (không lưu token)
         const data = err.response?.data;
         const msg =

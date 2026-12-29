@@ -26,6 +26,18 @@ const AddNewsForm = ({ setNews, setFilteredNews, onUpdate }) => {
 
   const handleSubmitAdd = async (e) => {
     e.preventDefault();
+    if (!newNews.name.trim()) {
+    alert("Vui lòng nhập tên tin tức.");
+    return;
+    }
+    if (!newNews.day || !newNews.hour) {
+    alert("Vui lòng chọn đầy đủ ngày và giờ.");
+    return;
+    }
+    if (!newNews.hinhanh) {
+    alert("Vui lòng chọn ảnh cho tin tức.");
+    return;
+    }
     const formData = new FormData();
     formData.append("name", newNews.name);
     formData.append("day", newNews.day);

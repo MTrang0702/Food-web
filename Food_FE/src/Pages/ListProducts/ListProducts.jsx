@@ -5,6 +5,31 @@ import { productImageUrl } from "../../Components/Common/imageUrl";
 import { useCart } from "../../Context/CartContext";
 import { useFavorites } from "../../Components/Favorites/FavoritesContext";
 
+// ============================================================================
+// ListProducts.jsx — TRANG THỰC ĐƠN (danh sách + tìm kiếm + lọc + gom nhóm)
+// ----------------------------------------------------------------------------
+// ⭐ ĐẶC ĐIỂM KIẾN TRÚC: LỌC HOÀN TOÀN Ở PHÍA CLIENT.
+//   Tải TẤT CẢ sản phẩm 1 lần khi mở trang, sau đó mọi thao tác tìm kiếm/lọc
+//   đều xử lý trên mảng có sẵn trong bộ nhớ — KHÔNG gọi lại server.
+//     ƯU  : phản hồi tức thì, không có độ trễ mạng, backend nhẹ
+//     NHƯỢC: không phù hợp khi có hàng nghìn sản phẩm (tải nặng lần đầu).
+//            Lúc đó phải chuyển sang lọc + phân trang phía server.
+//
+// ⭐ CHUỖI XỬ LÝ DỮ LIỆU 3 BƯỚC (đọc theo thứ tự useMemo trong file):
+//     products (toàn bộ)
+//        │ .filter()  ← tìm theo tên + lọc danh mục + lọc khoảng giá
+//        ▼
+//     filtered
+//        │ .reduce() bằng Map  ← gom nhóm theo type_name
+//        ▼
+//     sections  →  mỗi nhóm vẽ thành 1 carousel cuộn ngang
+//
+//   Cả 2 bước đều bọc useMemo: chỉ tính lại khi ĐÚNG các phụ thuộc đổi,
+//   tránh chạy lại vô ích ở mỗi lần gõ phím hay hover chuột.
+// ============================================================================
+
+// Các khoảng giá lọc sẵn. Dùng Infinity cho cận trên "không giới hạn"
+// -> phép so sánh `gia <= Infinity` luôn đúng, khỏi phải viết trường hợp riêng.
 const PRICE_RANGES = [
   { label: "Tất cả mức giá", min: 0, max: Infinity },
   { label: "Dưới 35.000đ", min: 0, max: 35000 },
@@ -22,11 +47,20 @@ export default function ListProducts() {
   const [types, setTypes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  // Đọc ?type=... từ URL để lọc sẵn danh mục.
+  // Nhờ vậy trang chủ (CategoryGrid) có thể dẫn thẳng tới
+  // /list-products?type=Bánh ngọt và trang này tự lọc đúng nhóm.
   const [activeType, setActiveType] = useState(searchParams.get("type") || "");
   const [priceIdx, setPriceIdx] = useState(0);
   const [priceOpen, setPriceOpen] = useState(false);
   const priceRef = useRef(null);
 
+  // ⭐ MẪU "CLICK OUTSIDE" — đóng dropdown khi bấm ra ngoài vùng của nó.
+  //   priceRef trỏ tới thẻ div bao ngoài dropdown.
+  //   .contains(e.target) kiểm tra điểm vừa bấm có nằm TRONG vùng đó không;
+  //   nếu KHÔNG thì đóng. Đây là kỹ thuật chuẩn cho mọi menu/popup tự tạo,
+  //   được dùng lại y hệt ở AddProduct.jsx và UpdateProduct.jsx.
+  //   Nhớ gỡ listener trong hàm cleanup để không rò rỉ bộ nhớ.
   // Đóng dropdown mức giá khi bấm ra ngoài
   useEffect(() => {
     const onClickOutside = (e) => {
@@ -51,9 +85,11 @@ export default function ListProducts() {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        // ⭐ Promise.all: gọi 2 API SONG SONG thay vì tuần tự.
+        // Nếu await lần lượt sẽ mất (t1 + t2); song song chỉ mất max(t1, t2).
         const [spRes, typeRes] = await Promise.all([
-          axiosInstance.get("/getProduct"),
-          axiosInstance.get("/getType"),
+          axiosInstance.get("/getProduct"), // danh sách sản phẩm
+          axiosInstance.get("/getType"), // danh mục để vẽ chip lọc
         ]);
         setProducts(spRes.data);
         setTypes(typeRes.data);
@@ -66,6 +102,20 @@ export default function ListProducts() {
     fetchData();
   }, []);
 
+  // ==========================================================================
+  // BƯỚC 1 — LỌC: áp 3 tiêu chí ĐỒNG THỜI (quan hệ VÀ, không phải HOẶC)
+  // --------------------------------------------------------------------------
+  //   ① Từ khóa tìm kiếm : so khớp GẦN ĐÚNG, KHÔNG phân biệt hoa/thường
+  //                        (cả 2 vế đều .toLowerCase() rồi .includes())
+  //   ② Danh mục          : so khớp CHÍNH XÁC type_name (chip đang chọn)
+  //   ③ Khoảng giá        : min ≤ giaban ≤ max
+  //
+  // Dùng "early return false" cho từng tiêu chí -> đọc dễ hơn viết một biểu
+  // thức && dài dằng dặc.
+  //
+  // ⚠️ Tìm kiếm chưa bỏ dấu tiếng Việt: gõ "tra sua" KHÔNG ra "Trà Sữa".
+  //    Cải tiến: normalize("NFD").replace(/[̀-ͯ]/g, "") ở cả 2 vế.
+  // ==========================================================================
   const filtered = useMemo(() => {
     const range = PRICE_RANGES[priceIdx];
     const q = search.trim().toLowerCase();
@@ -77,15 +127,31 @@ export default function ListProducts() {
     });
   }, [products, search, activeType, priceIdx]);
 
+  // ==========================================================================
+  // BƯỚC 2 — GOM NHÓM THEO DANH MỤC (group by), dùng cấu trúc Map
+  // --------------------------------------------------------------------------
+  // Vì sao dùng Map mà không dùng object thường {}?
+  //   - Map GIỮ NGUYÊN THỨ TỰ CHÈN -> danh mục hiện đúng thứ tự sản phẩm trả về
+  //   - Khóa là chuỗi tiếng Việt có dấu, Map xử lý an toàn hơn object
+  //
+  // Biến đổi:  [{tensp, type_name}, ...]
+  //         →  Map { "Trà & Trà sữa" => [...], "Bánh ngọt" => [...] }
+  //         →  [{title:"Trà & Trà sữa", items:[...]}, ...]
+  // Mỗi phần tử cuối cùng được vẽ thành 1 <SectionCarousel> cuộn ngang.
+  // ==========================================================================
   const sections = useMemo(() => {
     const byType = new Map();
     filtered.forEach((p) => {
       if (!byType.has(p.type_name)) byType.set(p.type_name, []);
       byType.get(p.type_name).push(p);
     });
+    // [...map.entries()] trải Map thành mảng [khóa, giá trị] rồi đổi tên trường
     return [...byType.entries()].map(([title, items]) => ({ title, items }));
   }, [filtered]);
 
+  // ⭐ Điều hướng sang trang chi tiết, ĐÍNH KÈM cả object sản phẩm qua `state`.
+  //   Nhờ vậy ProductDetail hiện được tên/giá/ảnh ngay mà không cần chờ API.
+  //   (Nhưng cũng chính là nguyên nhân F5 bị trắng trang — xem ProductDetail.jsx.)
   const goDetail = (product) =>
     navigate("/list-products/detail", { state: { product } });
 
@@ -99,6 +165,13 @@ export default function ListProducts() {
           loading="lazy"
           onClick={() => goDetail(p)}
         />
+        {p.soluong > 0 && p.soluong <= 5 && (
+          <div className="absolute top-2 left-2 pointer-events-none">
+            <span className="bg-orange-500 text-white text-[11px] font-bold uppercase px-2 py-1 rounded-md shadow">
+              Chỉ còn {p.soluong}
+            </span>
+          </div>
+        )}  
         <button
           type="button"
           onClick={() => toggleFavorite(p)}

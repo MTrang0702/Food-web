@@ -39,6 +39,36 @@ import ProtectedRoute from "./ProtectedRoute";
 import RequireAuth from "./RequireAuth";
 import PageLayout from "../Layouts/Layouts";
 
+// ============================================================================
+// routes.js — SƠ ĐỒ ĐIỀU HƯỚNG TOÀN ỨNG DỤNG (React Router v6)
+// ----------------------------------------------------------------------------
+// Dùng useRoutes(): khai báo route bằng MẢNG OBJECT thay vì JSX <Route>.
+// Ưu điểm: dễ đọc, dễ lồng nhau, dễ áp layout chung cho từng nhóm.
+//
+// CẤU TRÚC 3 NHÓM:
+//
+//   ① NHÓM CÔNG KHAI — bọc trong <PageLayout /> (Navbar + Footer + <Outlet/>)
+//        /  /Login  /register  /list-products  /about  /news  /news/:id
+//        /list-products/detail  /stores  /contact  /favorites  /cart  /Orders
+//        Trong đó CHỈ /profile được bọc thêm <RequireAuth>
+//
+//   ② /adminLogin — đứng RIÊNG, không layout (trang đăng nhập toàn màn hình)
+//
+//   ③ NHÓM QUẢN TRỊ — bọc <ProtectedRoute element={<AdminLayout/>}>
+//        /admin  /admin/products  /admin/news  /admin/types
+//        /admin/orders  /admin/accounts
+//
+// ⚠️ BA ĐIỂM CẦN LƯU Ý KHI BÁO CÁO:
+//   (a) /cart và /Orders KHÔNG được bọc RequireAuth. Chủ ý với /cart (khách
+//       xem giỏ trước, đăng nhập sau khi bấm đặt hàng), nhưng /Orders thì
+//       vào khi chưa đăng nhập sẽ gọi API và nhận 401 -> hiện danh sách rỗng.
+//   (b) KHÔNG có route "*" (404) -> gõ URL sai sẽ ra trang TRẮNG.
+//       Nên bổ sung: { path: "*", element: <NotFound /> }
+//   (c) Có <Suspense> nhưng KHÔNG dùng React.lazy() -> tất cả component đều
+//       import tĩnh, tải một lần từ đầu. Suspense ở đây thực chất không phát huy
+//       tác dụng. Muốn tối ưu thật thì đổi sang: const Cart = lazy(() => import(...))
+// ============================================================================
+
 const Loading = () => <p className="suspense_loading">Đang tải...</p>;
 
 function Router() {
@@ -59,6 +89,7 @@ function Router() {
         { path: PATH_NEWS, element: <News /> },
         { path: PATH_NEWS_DETAIL, element: <NewsDetail /> },
         { path: PATH_DETAIL, element: <ProductDetail /> },
+        // Trang DUY NHẤT trong nhóm công khai được bảo vệ bằng RequireAuth
         {
           path: PATH_PROFILE,
           element: (
@@ -70,6 +101,9 @@ function Router() {
         { path: PATH_STORES, element: <Stores /> },
         { path: PATH_CONTACT, element: <Contact /> },
         { path: PATH_FAVORITES, element: <Favorites /> },
+        // ⚠️ 2 route này KHÔNG bọc RequireAuth — xem ghi chú (a) ở đầu file.
+        //    /cart: cố ý (khách xem giỏ trước, Cart.jsx tự đẩy sang /Login khi đặt hàng)
+        //    /Orders: nên bổ sung RequireAuth
         { path: "/cart", element: <Cart /> },
         { path: "/Orders", element: <Orders /> },
       ],

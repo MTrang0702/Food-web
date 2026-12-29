@@ -1,4 +1,3 @@
-import { productImageUrl } from "../../Components/Common/imageUrl";
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./News.css";
@@ -55,10 +54,11 @@ export default function News() {
                           ) : (
                             <Link to={`/news/${item.idTintuc}`} className="absolute inset-0 block transition">
                               <OptimizedImage
-                                src={productImageUrl(item.hinhanh)}
+                                src="/hinhanhquan/ha4.jpg"
                                 alt={item?.name || ""}
                                 className="absolute top-0 left-0 w-full h-full object-cover transition"
                                 loading="lazy"
+                                fallbackSrc="/highlandWhiteLogo.png"
                               />
                             </Link>
                           )}

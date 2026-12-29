@@ -5,6 +5,28 @@ import AddProduct from "../../Components/Product/AddProduct";
 import UpdateProduct from "../../Components/Product/UpdateProduct";
 import { useNavigate } from "react-router-dom";
 
+// ============================================================================
+// AdminProducts.jsx — QUẢN LÝ SẢN PHẨM (bảng + tìm kiếm + phân trang + CRUD)
+// ----------------------------------------------------------------------------
+// ⭐ HAI KỸ THUẬT CHÍNH CẦN GIẢI THÍCH KHI BÁO CÁO:
+//
+//   ① TÌM KIẾM + PHÂN TRANG ĐỀU Ở PHÍA CLIENT
+//      Tải toàn bộ sản phẩm 1 lần rồi cắt mảng để hiển thị.
+//      CHUỖI XỬ LÝ:  data → filteredData (lọc) → currentProducts (cắt trang)
+//      Quan trọng: LỌC TRƯỚC, CẮT TRANG SAU — nếu làm ngược thì chỉ tìm được
+//      trong phạm vi trang đang xem.
+//
+//   ② CÔNG THỨC CẮT TRANG (chuẩn, dùng lại y hệt ở AdminNews.jsx):
+//         indexOfLast  = currentPage × productsPerPage
+//         indexOfFirst = indexOfLast − productsPerPage
+//         .slice(indexOfFirst, indexOfLast)
+//      Trang 2, 8 món/trang → last = 16, first = 8 → lấy phần tử [8..15] ✓
+//      Số nút trang = Math.ceil(tổng số món sau lọc / số món mỗi trang)
+//
+// ⚠️ Bấm [Xóa] là xóa NGAY, không có hộp thoại xác nhận (UserTable.jsx thì có).
+//    Nên bổ sung cho nhất quán và tránh xóa nhầm khi demo.
+// ============================================================================
+
 export default function AdminProducts() {
   const [data, setData] = useState([]);
   const [error, setError] = useState(null);
@@ -41,9 +63,16 @@ export default function AdminProducts() {
 
   const handleSearch = (e) => {
     setSearchTerm(e.target.value);
+    // ⭐ CHI TIẾT QUAN TRỌNG: phải reset về trang 1 khi tìm kiếm.
+    // Nếu đang ở trang 5 mà gõ từ khóa chỉ còn 2 kết quả, không reset thì
+    // bảng sẽ TRỐNG TRƠN (vì .slice(32, 40) của mảng 2 phần tử = []).
     setCurrentPage(1); // Reset về trang đầu tiên khi tìm kiếm
   };
 
+  // Lọc theo TÊN SẢN PHẨM **HOẶC** TÊN LOẠI (quan hệ HOẶC — dùng ||)
+  // ⚠️ product.type_name có thể là null (sản phẩm chưa gán loại, hoặc loại đã
+  //    bị xóa với ON DELETE SET NULL) -> .toLowerCase() sẽ NÉM LỖI, vỡ trang.
+  //    Sửa: (product.type_name || "").toLowerCase()
   const filteredData = data.filter(
     (product) =>
       product.tensp.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -58,6 +87,8 @@ export default function AdminProducts() {
     setIsOpenAdd(false);
   };
 
+  // ⭐ CẮT TRANG: xem công thức đã giải thích ở đầu file.
+  // Lưu ý cắt trên `filteredData` (đã lọc) chứ không phải `data` (gốc).
   // Tính toán index của sản phẩm đầu và cuối cùng trên từng trang
   const indexOfLastProduct = currentPage * productsPerPage;
   const indexOfFirstProduct = indexOfLastProduct - productsPerPage;
@@ -74,6 +105,9 @@ export default function AdminProducts() {
   // Chuyển đổi trang
   const paginate = (pageNumber) => setCurrentPage(pageNumber);
 
+  // ⚠️ Xóa NGAY không hỏi lại. Sau khi xóa gọi fetchData() để tải lại danh sách
+  //    từ server (khác với cập nhật lạc quan ở các trang khác) — chậm hơn một
+  //    chút nhưng chắc chắn dữ liệu hiển thị khớp với CSDL.
   const deleteProduct = async (idsp) => {
     try {
       await axiosInstance.delete(`/Product/${idsp}`);

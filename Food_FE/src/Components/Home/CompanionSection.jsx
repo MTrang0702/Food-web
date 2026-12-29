@@ -1,20 +1,21 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
+import { publicImageUrl } from "../Common/imageUrl";
 
 const cards = [
   {
     title: "MINTRA REWARDS",
-    img: "/hinhanhquan/ha11.jpg",
+    img: publicImageUrl("/hinhanhquan/ha11.jpg"),
     to: "/register",
   },
   {
     title: "THẺ MINTRA",
-    img: "https://www.highlandscoffee.com.vn/vnt_upload/home/bbimg2.jpg",
+    img:publicImageUrl("/hinhanhquan/ha12.jpg"),
     to: "/about",
   },
   {
     title: "CƠ HỘI NGHỀ NGHIỆP",
-    img: "/hinhanhquan/ha12.jpg",
+    img: publicImageUrl("/hinhanhquan/ha12.jpg"),
     to: "/about",
   },
 ];

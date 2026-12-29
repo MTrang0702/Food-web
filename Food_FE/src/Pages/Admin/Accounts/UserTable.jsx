@@ -3,9 +3,33 @@ import axiosInstance from "../../../api/axiosConfig";
 import UserForm from "../../../Components/Account/UserForm";
 import { formatDate } from "../../../Components/Common/finance";
 
+// ============================================================================
+// UserTable.jsx — QUẢN LÝ TÀI KHOẢN NGƯỜI DÙNG (CRUD)
+// ----------------------------------------------------------------------------
+// ⭐ MẪU "FORM DÙNG CHUNG CHO CẢ THÊM VÀ SỬA" — điểm thiết kế đáng nêu:
+//   Chỉ có MỘT component <UserForm>, phân biệt 2 chế độ bằng state `editingUser`:
+//     editingUser = null       → chế độ THÊM  → POST /users
+//     editingUser = {object}   → chế độ SỬA   → PUT  /users/:id
+//   Việc quyết định nằm ở handleFormSubmit. Cách này tránh phải viết 2 form
+//   gần như giống hệt nhau (giảm trùng lặp code).
+//
+// ⭐ MODAL XÁC NHẬN XÓA bằng state `confirmUser`:
+//     null      → không hiện modal
+//     {user}    → hiện modal hỏi "Bạn có chắc muốn xóa <tên>?"
+//   Đây là cách làm ĐÚNG cho thao tác không thể hoàn tác.
+//   ⚠️ Đối chiếu: AdminProducts.jsx xóa thẳng không hỏi -> nên thống nhất lại.
+//
+// ⚠️ HAI VẤN ĐỀ BẢO MẬT KẾ THỪA TỪ BACKEND (xem AdminController):
+//   (a) GET /users dùng SELECT * -> hash mật khẩu của MỌI người dùng bị trả về
+//       trình duyệt và UserForm nạp sẵn vào ô password.
+//   (b) PUT /users/:id KHÔNG hash lại mật khẩu -> nếu admin gõ mật khẩu mới,
+//       DB lưu chuỗi THÔ và người dùng đó không đăng nhập được nữa.
+//   => Khi demo phần "sửa tài khoản", nên tránh thay đổi ô mật khẩu.
+// ============================================================================
+
 const UserTable = () => {
   const [users, setUsers] = useState([]);
-  const [editingUser, setEditingUser] = useState(null);
+  const [editingUser, setEditingUser] = useState(null); // null = thêm mới, object = đang sửa
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [confirmUser, setConfirmUser] = useState(null); // tài khoản đang chờ xác nhận xóa
 
@@ -35,14 +59,15 @@ const UserTable = () => {
     }
   };
 
+  // ⭐ Điểm rẽ nhánh THÊM / SỬA — xem giải thích ở đầu file
   const handleFormSubmit = async (formData) => {
     try {
       if (editingUser) {
-        await axiosInstance.put(`/users/${editingUser.idnguoidung}`, formData);
+        await axiosInstance.put(`/users/${editingUser.idnguoidung}`, formData); // SỬA
       } else {
-        await axiosInstance.post("/users", formData);
+        await axiosInstance.post("/users", formData); // THÊM MỚI
       }
-      fetchUsers();
+      fetchUsers(); // tải lại danh sách để bảng khớp với CSDL
       setIsFormOpen(false);
       setEditingUser(null);
     } catch (err) {

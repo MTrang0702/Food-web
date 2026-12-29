@@ -2,7 +2,23 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosInstance from "../../api/axiosConfig";
 
-// Hiển thị dãy sao (đặc/rỗng)
+// ============================================================================
+// ProductComments.jsx — BÌNH LUẬN & ĐÁNH GIÁ SAO
+// ----------------------------------------------------------------------------
+// BA KHỐI: điểm trung bình · form gửi (nếu đã đăng nhập) · danh sách bình luận
+//
+// ⭐ PHÂN QUYỀN HIỂN THỊ Ở HAI TẦNG:
+//     FE (file này) : chỉ hiện nút [Xóa] khi myId === c.idnguoidung
+//     BE (UserFeaturesController.deleteComment) : kiểm tra thật bằng SQL
+//   FE quyết định NHÌN THẤY GÌ, BE quyết định LÀM ĐƯỢC GÌ. Xóa nút bằng
+//   DevTools rồi gọi API vẫn bị server trả 403.
+// ============================================================================
+
+// ⭐ VẼ DÃY SAO BẰNG KỸ THUẬT CẮT CHUỖI — gọn hơn hẳn việc map 5 phần tử:
+//   Chuỗi "★★★★★" (5 sao) được cắt làm 2 phần theo `value`:
+//     .slice(0, value)  -> phần sao ĐẶC (màu vàng)     vd value=3: "★★★"
+//     .slice(value)     -> phần sao RỖNG (màu xám)     vd value=3: "★★"
+//   Ghép lại trông như 3 sao vàng + 2 sao xám.
 const Stars = ({ value = 0, size = "text-base" }) => (
   <span className={`${size} text-mintra-gold2 leading-none`}>
     {"★★★★★".slice(0, value)}
@@ -31,7 +47,11 @@ export default function ProductComments({ idsp }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("token"); // có token -> hiện form gửi bình luận
+  // ⭐ ÉP KIỂU QUAN TRỌNG: localStorage LUÔN trả CHUỖI, còn API trả SỐ.
+  //   Nếu quên Number() thì phép so sánh `"5" === 5` là FALSE
+  //   -> nút [Xóa] KHÔNG BAO GIỜ hiện ra dù đúng là bình luận của mình.
+  //   Đây là lỗi kinh điển khi làm việc với localStorage.
   const myId = Number(localStorage.getItem("idnguoidung")) || null;
 
   const fetchComments = async () => {
@@ -50,6 +70,11 @@ export default function ProductComments({ idsp }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idsp]);
 
+  // ⭐ ĐIỂM TRUNG BÌNH, LÀM TRÒN 1 CHỮ SỐ THẬP PHÂN.
+  //   Mẹo × 10 rồi ÷ 10:  4.6666 → ×10 = 46.666 → round = 47 → ÷10 = 4.7
+  //   (Cách khác: .toFixed(1) nhưng trả về CHUỖI, còn cách này giữ kiểu SỐ.)
+  //   Kiểm tra length > 0 để tránh chia cho 0 -> NaN khi chưa có bình luận nào.
+  //   Lưu ý: điểm trung bình tính Ở FRONTEND, backend không tính sẵn.
   const avg =
     comments.length > 0
       ? Math.round(
@@ -70,9 +95,12 @@ export default function ProductComments({ idsp }) {
         noidung,
         sao,
       });
+      // ⭐ Backend trả về NGUYÊN object bình luận vừa tạo, nên chỉ cần chèn vào
+      //   ĐẦU mảng (...prev đứng sau) là xong — KHÔNG phải gọi lại GET /comments.
+      //   Tiết kiệm 1 vòng gọi mạng, giao diện cập nhật tức thì.
       setComments((prev) => [res.data, ...prev]);
-      setNoidung("");
-      setSao(5);
+      setNoidung(""); // dọn ô nhập
+      setSao(5); // trả số sao về mặc định
     } catch (err) {
       setError(
         err.response?.status === 401
