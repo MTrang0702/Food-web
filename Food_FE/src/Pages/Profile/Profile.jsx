@@ -4,6 +4,14 @@ import { Dialog, Transition } from "@headlessui/react";
 import { Fragment } from "react";
 import { useNavigate } from "react-router-dom";
 import { formatDate } from "../../Components/Common/finance";
+import FieldError from "../../Components/Common/FieldError";
+import {
+  collectErrors,
+  hasErrors,
+  validatePassword,
+  validatePhone,
+  validateRequired,
+} from "../../utils/validate";
 // ============================================================================
 // Profile.jsx — TRANG HỒ SƠ CÁ NHÂN (xem + sửa thông tin + đổi mật khẩu)
 // ----------------------------------------------------------------------------
@@ -49,7 +57,8 @@ const calculateAge = (birthDateString) => {
 export default function Profile() {
   const navigate = useNavigate();
   const [dataprofile, setdataprofile] = useState();
-  const [Error, setError] = useState("");
+  const [Error, setError] = useState(""); // lỗi server trả về
+  const [errors, setErrors] = useState({}); // lỗi của từng ô, hiển thị dưới ô đó
   const [modalUpdateProfile, setmodalUpdateProfile] = useState(false);
   const [modalUpdatePassword, setmmodalUpdatePassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -103,6 +112,7 @@ export default function Profile() {
       ...prevFormData,
       [name]: value,
     }));
+    setErrors((prev) => ({ ...prev, [name]: "" }));
   };
   const handleChangePassword = (e) => {
     const { name, value } = e.target;
@@ -110,56 +120,35 @@ export default function Profile() {
       ...prevFormData,
       [name]: value,
     }));
+    setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (
-      !formData.gioitinh ||
-      !formData.ngaysinh ||
-      !formData.sdt ||
-      !formData.tuoi
-    ) {
-      setError("Vui lòng điền đầy đủ thông tin.");
-      return;
-    } 
-    // 1. Tuổi phải là số tự nhiên >= 1
-  const tuoiNumber = Number(formData.tuoi);
-  if (!Number.isInteger(tuoiNumber) || tuoiNumber < 1) {
-    setError("Tuổi phải là số tự nhiên lớn hơn hoặc bằng 1.");
-    return;
-  }
-
-  // ⭐ 2. RÀNG BUỘC CHÉO: tuổi nhập vào phải TRÙNG với tuổi tính từ ngày sinh.
-  //    Chống dữ liệu mâu thuẫn kiểu "sinh 2005 mà khai 40 tuổi".
-  //    Thông báo lỗi còn nêu luôn con số đúng để người dùng biết sửa thế nào.
-  const calculatedAge = calculateAge(formData.ngaysinh);
-  if (calculatedAge !== tuoiNumber) {
-    setError(
-      `Tuổi không khớp với ngày sinh (tuổi tính theo ngày sinh là ${calculatedAge}).`
-    );
-    return;
-  }
-  // 3. Kiểm tra định dạng số điện thoại
-  const phoneRegex = /^0\d{9}$/;
-  if (!phoneRegex.test(formData.sdt.trim())) {
-    setError("Số điện thoại không hợp lệ (phải gồm 10 số và bắt đầu bằng số 0).");
-    return;
-  }
-
-  setError("");
-  console.log(formData);
-  
-
-    // ⚠️ KHỐI KIỂM TRA SĐT TRÙNG LẶP — giống hệt tầng ④ ở ngay phía trên
-    //    (chỉ khác là không có .trim()). Không bao giờ chạy tới vì khối trên
-    //    đã return khi sai. Nên xóa. Lỗi trùng lặp này lặp lại y hệt ở Cart.jsx.
-    // Số điện thoại: bắt đầu bằng số 0 và đủ 10 chữ số
-    if (!/^0\d{9}$/.test(formData.sdt)) {
-      setError("Số điện thoại không hợp lệ (phải gồm 10 số và bắt đầu bằng số 0).");
-      return;
+    // Tuổi phải là số tự nhiên >= 1 VÀ khớp với tuổi tính từ ngày sinh
+    // (chống dữ liệu mâu thuẫn kiểu "sinh 2005 mà khai 40 tuổi").
+    const tuoiNumber = Number(formData.tuoi);
+    let tuoiError = validateRequired(formData.tuoi, "Vui lòng nhập tuổi.");
+    if (!tuoiError && (!Number.isInteger(tuoiNumber) || tuoiNumber < 1)) {
+      tuoiError = "Tuổi phải là số tự nhiên lớn hơn hoặc bằng 1.";
     }
-    console.log(formData); // ⚠️ console.log sót lại, nên bỏ khi nộp bài
+    if (!tuoiError && formData.ngaysinh) {
+      const calculatedAge = calculateAge(formData.ngaysinh);
+      if (calculatedAge !== tuoiNumber) {
+        tuoiError = `Tuổi không khớp với ngày sinh (tuổi tính theo ngày sinh là ${calculatedAge}).`;
+      }
+    }
+
+    const newErrors = collectErrors({
+      gioitinh: validateRequired(formData.gioitinh, "Vui lòng chọn giới tính."),
+      ngaysinh: validateRequired(formData.ngaysinh, "Vui lòng chọn ngày sinh."),
+      sdt: validatePhone(formData.sdt),
+      tuoi: tuoiError,
+    });
+    setError("");
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
+
     try {
       const Name = localStorage.getItem("Name");
 
@@ -189,50 +178,30 @@ export default function Profile() {
   //   ① Không được để trống mật khẩu cũ / mới
   //   ② Mật khẩu mới phải KHÁC mật khẩu cũ
   //   ③ Mật khẩu mới đạt quy tắc: ≥ 8 ký tự, có cả chữ và số
-  //      (quy tắc này lặp lại lần thứ 3 trong dự án — xem SignUpForm.jsx)
+  //      (quy tắc dùng chung ở utils/validate.js)
   // Sau đó server còn xác thực lại mật khẩu cũ bằng bcrypt.compare
   // (ProductController.updatepassword) -> tổng cộng 4 lớp bảo vệ.
   //
   // ⚠️ Đổi mật khẩu thành công KHÔNG đăng xuất và KHÔNG cấp token mới.
   //    Token cũ vẫn dùng được suốt 7 ngày. Thực tế nên buộc đăng nhập lại.
-  // ⚠️ Nhiều console.log(formChangePassword) đang IN MẬT KHẨU THÔ ra console —
-  //    phải xóa trước khi nộp/triển khai.
   // ==========================================================================
   const handleChangePasswordSubmit = async (e) => {
     e.preventDefault();
-    console.log(formChangePassword); // ⚠️ in mật khẩu ra console — cần xóa
-    if (!formChangePassword.oldPassword || !formChangePassword.newPassword) {
-      setError("Vui lòng điền đầy đủ thông tin.");
-      console.log("Vui lòng điền đầy đủ thông tin.");
-      return;
-    } else {
-      setError("");
-    }
+    const { oldPassword, newPassword } = formChangePassword;
+    const newErrors = collectErrors({
+      oldPassword: validateRequired(oldPassword, "Vui lòng nhập mật khẩu cũ."),
+      newPassword:
+        validatePassword(newPassword) ||
+        (oldPassword === newPassword
+          ? "Mật khẩu mới phải khác mật khẩu cũ."
+          : ""),
+    });
+    setError("");
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
 
-    if (formChangePassword.oldPassword === formChangePassword.newPassword) {
-      setError("Mật khẩu mới phải khác mật khẩu cũ.");
-      console.log("Mật khẩu mới phải khác mật khẩu cũ.");
-      return;
-    } else {
-      setError("");
-    }
-
-    if (
-      formChangePassword.newPassword.length < 8 ||
-      !/[a-zA-Z]/.test(formChangePassword.newPassword) ||
-      !/[0-9]/.test(formChangePassword.newPassword)
-    ) {
-      setError("Mật khẩu mới phải có ít nhất 8 ký tự, bao gồm cả chữ và số.");
-      return;
-    } else {
-      setError("");
-    }
-
-    console.log(formChangePassword);
     try {
       const Name = localStorage.getItem("Name");
-      const newPassword = formChangePassword.newPassword;
-      const oldPassword = formChangePassword.oldPassword;
       await axiosInstance.post("/updatepassword", { Name, oldPassword, newPassword });
       setmmodalUpdatePassword(false);
     } catch (err) {
@@ -293,7 +262,11 @@ export default function Profile() {
                   <div className="flex flex-wrap justify-center gap-3">
                     <div className="w-full lg:w-auto px-4">
                       <button
-                        onClick={() => setmodalUpdateProfile(true)}
+                        onClick={() => {
+                          setError("");
+                          setErrors({});
+                          setmodalUpdateProfile(true);
+                        }}
                         className="py-2.5 px-8 rounded-lg border border-orange-600 bg-white text-orange-600 shadow-md transition duration-200 ease-in hover:bg-orange-600 hover:text-white"
                       >
                         Cập nhật thông tin
@@ -309,7 +282,11 @@ export default function Profile() {
                     </div>
                     <div className="w-full lg:w-auto px-4">
                       <button
-                        onClick={() => setmmodalUpdatePassword(true)}
+                        onClick={() => {
+                          setError("");
+                          setErrors({});
+                          setmmodalUpdatePassword(true);
+                        }}
                         className="py-2.5 px-8 rounded-lg border border-orange-600 bg-white text-orange-600 shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in"
                       >
                         Đổi mật khẩu
@@ -382,6 +359,7 @@ export default function Profile() {
                          {showOldPassword ? "Ẩn" : "Hiện"}
                        </button>
                      </div>
+                      <FieldError message={errors.oldPassword} />
                     </div> 
                     <div className="mt-2">
                       <label
@@ -406,6 +384,7 @@ export default function Profile() {
                          {showNewPassword ? "Ẩn" : "Hiện"}
                        </button>
                       </div>
+                      <FieldError message={errors.newPassword} />
                     </div>  
                     <div className="mt-4"> 
                       <button
@@ -460,7 +439,7 @@ export default function Profile() {
                   >
                     Cập nhật thông tin
                   </Dialog.Title>
-                  <form onSubmit={handleSubmit}>
+                  <form onSubmit={handleSubmit} noValidate>
                     <select
                       id="gioitinh"
                       name="gioitinh"
@@ -475,6 +454,7 @@ export default function Profile() {
                       <option value="Nữ">Nữ</option>
                       <option value="Khác">Khác</option>
                     </select>
+                    <FieldError message={errors.gioitinh} />
                     <div className="mt-2">
                       <label
                         htmlFor="ngaysinh"
@@ -489,6 +469,7 @@ export default function Profile() {
                         onChange={handleChange}
                         className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md py-2 px-4"
                       />
+                      <FieldError message={errors.ngaysinh} />
                     </div>
                     <div className="mt-2">
                       <label
@@ -504,6 +485,7 @@ export default function Profile() {
                         onChange={handleChange}
                         className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md py-2 px-4"
                       />
+                      <FieldError message={errors.sdt} />
                     </div>
                     <div className="mt-2">
                       <label
@@ -519,6 +501,7 @@ export default function Profile() {
                         onChange={handleChange}
                         className="mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md py-2 px-4"
                       />
+                      <FieldError message={errors.tuoi} />
                     </div>
                     <div className="mt-4">
                       <button

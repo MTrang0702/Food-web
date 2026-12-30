@@ -25,6 +25,17 @@ const { resolve } = require("path");
 const { rejects } = require("assert");
 const fs = require("fs");
 
+// Trả lỗi khi thêm/sửa tài khoản, tách riêng trường hợp trùng email
+const sendUserError = (res, err) => {
+  if (err.code === "ER_DUP_ENTRY") {
+    return res
+      .status(400)
+      .json({ field: "email", error: "Email này đã được sử dụng." });
+  }
+  console.error("Error saving user:", err);
+  return res.status(500).json({ error: "Lỗi khi lưu tài khoản" });
+};
+
 module.exports = {
   // ==========================================================================
   // [1] THỐNG KÊ DASHBOARD — GET /stats   (requireAdmin)
@@ -574,28 +585,18 @@ LEFT JOIN type tp ON sp.idType = tp.idType;
   // ==========================================================================
   // [6] CRUD TÀI KHOẢN — /users   (requireAdmin)
   // --------------------------------------------------------------------------
-  // ⚠️ BA ĐIỂM YẾU NGHIÊM TRỌNG CỦA NHÓM HÀM NÀY (nên nêu rõ trong báo cáo):
-  //
-  //   (a) getUsers dùng SELECT * -> TRẢ CẢ CỘT `password` (hash bcrypt) về
-  //       trình duyệt. Mở F12 → Network là xem được toàn bộ hash.
-  //       Đối chiếu: getProfile bên ProductController đã liệt kê cột tường minh
-  //       để tránh đúng lỗi này. Sửa: SELECT idnguoidung, email, ten, ... (bỏ password).
-  //
-  //   (b) updateUsers ghi thẳng `password` từ req.body vào DB mà KHÔNG hash.
-  //       Vì UserForm.jsx nạp sẵn hash cũ vào ô password, admin bấm "Cập nhật"
-  //       mà không đổi gì thì hash được ghi lại -> may mắn vẫn đúng.
-  //       Nhưng nếu admin gõ mật khẩu mới, DB sẽ lưu MẬT KHẨU DẠNG THÔ và
-  //       người dùng đó KHÔNG THỂ đăng nhập nữa (vì bcrypt.compare so với chuỗi thô).
-  //       Sửa: nếu password khác hash cũ thì bcrypt.hash trước khi UPDATE.
-  //
-  //   (c) `if (err) throw err;` bên trong callback bất đồng bộ KHÔNG được
-  //       Express bắt -> làm SẬP CẢ TIẾN TRÌNH SERVER. Phải đổi thành
-  //       `if (err) return res.status(500).json({ error: ... })`.
+  // - getUsers liệt kê cột tường minh, KHÔNG trả hash mật khẩu về trình duyệt.
+  // - updateUsers: để trống mật khẩu = giữ mật khẩu cũ; có nhập thì hash lại.
+  // - Email trùng -> 400 kèm `field: "email"` để FE báo lỗi đúng dưới ô Email.
   // ==========================================================================
   getUsers: (req, res) => {
-    const query = `SELECT * FROM User`; // ⚠️ xem cảnh báo (a)
+    const query =
+      "SELECT idnguoidung, email, ten, tuoi, gioitinh, ngaysinh, sdt, role, created_at FROM User";
     db.query(query, (err, results) => {
-      if (err) throw err; // ⚠️ xem cảnh báo (c)
+      if (err) {
+        console.error("Error fetching users:", err);
+        return res.status(500).json({ error: "Lỗi khi lấy danh sách tài khoản" });
+      }
       res.json(results);
     });
   },
@@ -615,30 +616,35 @@ LEFT JOIN type tp ON sp.idType = tp.idType;
         query,
         [email, hash, ten, tuoi, gioitinh, ngaysinh, sdt, role],
         (err, result) => {
-          if (err) {
-            return res
-              .status(500)
-              .json({ error: "Error inserting user into database" });
-          }
+          if (err) return sendUserError(res, err);
           res.json({ id: result.insertId, ...req.body, password: undefined });
         }
       );
     });
   },
-  updateUsers: (req, res) => {
+  updateUsers: async (req, res) => {
     const { id } = req.params;
     const { email, password, ten, tuoi, gioitinh, ngaysinh, sdt, role } =
       req.body;
-    // ⚠️ password KHÔNG được hash lại — xem cảnh báo (b) ở trên
-    const query = `UPDATE User SET email = ?, password = ?, ten = ?, tuoi = ?, gioitinh = ?, ngaysinh = ?, sdt = ?, role = ? WHERE idnguoidung = ?`;
-    db.query(
-      query,
-      [email, password, ten, tuoi, gioitinh, ngaysinh, sdt, role, id],
-      (err) => {
-        if (err) throw err;
-        res.sendStatus(200);
+
+    let query =
+      "UPDATE User SET email = ?, ten = ?, tuoi = ?, gioitinh = ?, ngaysinh = ?, sdt = ?, role = ?";
+    const params = [email, ten, tuoi, gioitinh, ngaysinh, sdt, role];
+    if (password) {
+      try {
+        params.push(await bcrypt.hash(password, 10));
+      } catch (err) {
+        return sendUserError(res, err);
       }
-    );
+      query += ", password = ?";
+    }
+    query += " WHERE idnguoidung = ?";
+    params.push(id);
+
+    db.query(query, params, (err) => {
+      if (err) return sendUserError(res, err);
+      res.sendStatus(200);
+    });
   },
   // ⚠️ Xóa tài khoản kéo theo CASCADE: DonHang → DonHangChiTiet, Favorites,
   //    BinhLuan của người đó đều bị xóa sạch (xem ràng buộc trong database.sql

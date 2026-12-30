@@ -1,6 +1,13 @@
 import axiosInstance from "../api/axiosConfig";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import FieldError from "./Common/FieldError";
+import {
+  collectErrors,
+  hasErrors,
+  validateEmail,
+  validateRequired,
+} from "../utils/validate";
 
 // ============================================================================
 // AdminLogin.jsx — FORM ĐĂNG NHẬP QUẢN TRỊ
@@ -10,7 +17,7 @@ import { useNavigate } from "react-router-dom";
 //   ② Luôn điều hướng về /admin, không có logic "quay lại trang cũ"
 //   ③ Gọi localStorage.clear() để dọn sạch phiên cũ trước khi đăng nhập
 //
-// ⚠️ BA VẤN ĐỀ CỦA FILE NÀY (nên nêu trong phần hạn chế):
+// ⚠️ HAI VẤN ĐỀ CỦA FILE NÀY (nên nêu trong phần hạn chế):
 //
 //   (a) localStorage.clear() ĐẶT NGAY TRONG THÂN COMPONENT (dòng dưới), tức là
 //       chạy MỖI LẦN RENDER, và xóa SẠCH mọi khóa — kể cả "cart" và "favorites".
@@ -19,10 +26,7 @@ import { useNavigate } from "react-router-dom";
 //       Sửa: chỉ xóa các khóa xác thực (dùng clearAuth() trong utils/session.js)
 //       và đặt trong useEffect thay vì thân component.
 //
-//   (b) KHÔNG có state `error` -> đăng nhập sai chỉ ghi console.error, màn hình
-//       đứng im không báo gì. Login.jsx đã làm đúng phần này (có setError).
-//
-//   (c) Không gọi touchSession() -> lastActivity chưa được đặt sau khi đăng nhập.
+//   (b) Không gọi touchSession() -> lastActivity chưa được đặt sau khi đăng nhập.
 //       May mắn là isIdleExpired() trả false khi chưa có mốc, nên không lỗi,
 //       nhưng nên bổ sung cho nhất quán với Login.jsx.
 // ============================================================================
@@ -33,13 +37,20 @@ const AdminLogin = ({ setIsLogin }) => {
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false); // bật/tắt hiện mật khẩu
+  const [errors, setErrors] = useState({}); // lỗi của từng ô, hiển thị dưới ô đó
+  const [error, setError] = useState(""); // lỗi server trả về (sai mật khẩu, không có quyền...)
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    console.log("Email:", loginEmail);
-    console.log("Password:", loginPassword);
+    setError(""); // xoá lỗi cũ trước mỗi lần đăng nhập
+    const newErrors = collectErrors({
+      email: validateEmail(loginEmail),
+      password: validateRequired(loginPassword, "Vui lòng nhập mật khẩu."),
+    });
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
 
-    postLogin(loginEmail, loginPassword);
+    postLogin(loginEmail.trim(), loginPassword);
   };
 
   const postLogin = (email, password) => {
@@ -59,6 +70,12 @@ const AdminLogin = ({ setIsLogin }) => {
         navigate("/admin");
       } catch (err) {
         console.error("Lỗi khi gọi API:", err);
+        const data = err.response?.data; // /loginAdmin trả lỗi dạng chuỗi
+        setError(
+          typeof data === "string" && data
+            ? data
+            : "Đăng nhập thất bại, vui lòng thử lại."
+        );
       }
     };
 
@@ -84,6 +101,7 @@ const AdminLogin = ({ setIsLogin }) => {
         <div className="inline-block border-[1px] justify-center w-20 border-orange-400 border-solid mb-6 mt-2"></div>
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="flex flex-col items-center justify-center w-full"
         >
           <input
@@ -91,15 +109,24 @@ const AdminLogin = ({ setIsLogin }) => {
             className="rounded-2xl px-2 py-1 w-4/5 md:w-full border-[1px] border-orange-300 m-1 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
             placeholder="Email"
             value={loginEmail}
-            onChange={(e) => setLoginEmail(e.target.value)}
+            onChange={(e) => {
+              setLoginEmail(e.target.value);
+              setErrors({ ...errors, email: "" });
+            }}
           />
+          <div className="w-4/5 md:w-full px-2">
+            <FieldError message={errors.email} />
+          </div>
           <div className="relative w-4/5 md:w-full m-1">
             <input
               type={showPassword ? "text" : "password"}
               className="rounded-2xl px-2 py-1 w-full border-[1px] border-orange-300 pr-14 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
               placeholder="Password"
               value={loginPassword}
-              onChange={(e) => setLoginPassword(e.target.value)}
+              onChange={(e) => {
+              setLoginPassword(e.target.value);
+              setErrors({ ...errors, password: "" });
+            }}
             />
             <button
               type="button"
@@ -110,9 +137,17 @@ const AdminLogin = ({ setIsLogin }) => {
               {showPassword ? "Ẩn" : "Hiện"}
             </button>
           </div>
+          <div className="w-4/5 md:w-full px-2">
+            <FieldError message={errors.password} />
+          </div>
           <button className="rounded-2xl mt-4 text-orange-600 bg-white w-4/5 md:w-full px-4 py-2 shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in">
             Đăng nhập
           </button>
+          {error && (
+            <p className="text-red-600 text-sm font-medium mt-3 text-center">
+              {error}
+            </p>
+          )}
         </form>
         <p className="text-black mt-4 mb-4 text-sm">
           Đăng nhập tư cách quản trị viên

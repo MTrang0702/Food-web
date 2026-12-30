@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import { formatDate } from "../../../Components/Common/finance";
 import AddNewsForm from "../../../Components/FormTintuc/AddNewsForm";
 import { useNavigate } from "react-router-dom";
+import FieldError from "../../../Components/Common/FieldError";
+import { hasErrors, validateNews } from "../../../utils/validate";
 
 // ============================================================================
 // AdminNews.jsx — QUẢN LÝ TIN TỨC (⚠️ FILE CÓ NHIỀU LỖI NHẤT DỰ ÁN)
@@ -45,6 +47,7 @@ export default function AdminNews() {
   const [postsPerPage] = useState(8); // Số tin tức trên mỗi trang
   const [showModalEdit, setshowModalEdit] = useState(false);
   const [editingNews, setEditingNews] = useState(null);
+  const [editErrors, setEditErrors] = useState({}); // lỗi từng ô của form sửa
   const [showModalCreate, setshowModalCreate] = useState(false);
   const navigate = useNavigate();
   const roleuser = localStorage.getItem("role");
@@ -112,6 +115,7 @@ export default function AdminNews() {
   // Xử lý hiển thị modal form chỉnh sửa
   const handleEditClick = (item) => {
     setEditingNews(item);
+    setEditErrors({});
 
     setshowModalEdit(true);
   };
@@ -130,7 +134,12 @@ export default function AdminNews() {
     e.preventDefault();
     const formData = new FormData(e.target);
 
-    console.log(editingNews.idTintuc);
+    const newErrors = validateNews(Object.fromEntries(formData), {
+      requireImage: false,
+    });
+    setEditErrors(newErrors);
+    if (hasErrors(newErrors)) return;
+
     try {
       // Gửi request axios để chỉnh sửa tin tức
       const response = await axiosInstance.put(
@@ -262,7 +271,13 @@ export default function AdminNews() {
         <div className="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-gray-800 bg-opacity-50">
           <div className="bg-white p-8 rounded-md shadow-md w-full md:w-4/5 lg:w-3/4 xl:w-2/3">
             <h2 className="text-lg font-medium mb-4">Chỉnh sửa tin tức</h2>
-            <form onSubmit={handleSubmitEdit}>
+            <form
+              onSubmit={handleSubmitEdit}
+              onChange={(e) =>
+                setEditErrors({ ...editErrors, [e.target.name]: "" })
+              }
+              noValidate
+            >
               <div className="mb-4">
                 <label
                   htmlFor="editName"
@@ -276,8 +291,8 @@ export default function AdminNews() {
                   name="name"
                   defaultValue={editingNews ? editingNews.name : ""}
                   className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:border-blue-400"
-                  required
                 />
+                <FieldError message={editErrors.name} />
               </div>
               <div className="mb-4">
                 <label
@@ -292,8 +307,8 @@ export default function AdminNews() {
                   name="day"
                   defaultValue={editingNews ? editingNews.day : ""}
                   className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:border-blue-400"
-                  required
                 />
+                <FieldError message={editErrors.day} />
               </div>
               <div className="mb-4">
                 <label
@@ -308,8 +323,8 @@ export default function AdminNews() {
                   name="hour"
                   defaultValue={editingNews ? editingNews.hour : ""}
                   className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:border-blue-400"
-                  required
                 />
+                <FieldError message={editErrors.hour} />
               </div>
               <div className="mb-4">
                 <label

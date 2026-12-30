@@ -1,7 +1,47 @@
 import React, { useState, useEffect } from "react";
-import axiosInstance from "../../api/axiosConfig";
+import FieldError from "../Common/FieldError";
+import {
+  collectErrors,
+  hasErrors,
+  validateEmail,
+  validatePassword,
+  validatePhone,
+  validateRequired,
+} from "../../utils/validate";
 
-const UserForm = ({ user = {}, onSubmit, closeForm }) => {
+// Date -> "YYYY-MM-DD" theo giờ máy, đúng định dạng <input type="date"> cần.
+// Không dùng toISOString() vì đổi sang UTC sẽ lùi mất 1 ngày ở múi giờ Việt Nam.
+const toDateInput = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+// Tuổi, ngày sinh, SĐT không bắt buộc: chỉ kiểm tra khi có nhập.
+const validateUser = (data, isEditing) => {
+  const tuoi = Number(data.tuoi);
+  return collectErrors({
+    email: validateEmail(data.email),
+    password:
+      isEditing && !data.password ? "" : validatePassword(data.password),
+    ten: validateRequired(data.ten, "Vui lòng nhập tên."),
+    tuoi:
+      data.tuoi === "" || (Number.isInteger(tuoi) && tuoi >= 1 && tuoi <= 120)
+        ? ""
+        : "Tuổi phải là số nguyên từ 1 đến 120.",
+    ngaysinh:
+      data.ngaysinh > toDateInput(new Date())
+        ? "Ngày sinh không được ở tương lai."
+        : "",
+    sdt: data.sdt.trim() ? validatePhone(data.sdt) : "",
+  });
+};
+
+const UserForm = ({ user, onSubmit, closeForm }) => {
+  const isEditing = Boolean(user);
+  const [errors, setErrors] = useState({}); // lỗi của từng ô, hiển thị dưới ô đó
+  const [submitError, setSubmitError] = useState(""); // lỗi chung từ server
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -17,11 +57,11 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
     if (user) {
       setFormData({
         email: user.email || "",
-        password: user.password || "",
+        password: "", // để trống = giữ mật khẩu cũ
         ten: user.ten || "",
         tuoi: user.tuoi || "",
         gioitinh: user.gioitinh || "Nam",
-        ngaysinh: user.ngaysinh || "",
+        ngaysinh: toDateInput(user.ngaysinh),
         sdt: user.sdt || "",
         role: user.role || "Customer",
       });
@@ -35,12 +75,31 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
       ...formData,
       [name]: value,
     });
+    setErrors({ ...errors, [name]: "" });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // console.log(formData);
-    onSubmit(formData);
+    setSubmitError("");
+    const newErrors = validateUser(formData, isEditing);
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
+
+    try {
+      // Ô không bắt buộc để trống -> gửi null, vì MySQL không nhận "" cho INT/DATE
+      await onSubmit({
+        ...formData,
+        email: formData.email.trim(),
+        ten: formData.ten.trim(),
+        tuoi: formData.tuoi === "" ? null : Number(formData.tuoi),
+        ngaysinh: formData.ngaysinh || null,
+        sdt: formData.sdt.trim() || null,
+      });
+    } catch (err) {
+      const { field, error } = err.response?.data || {};
+      if (field) setErrors({ [field]: error });
+      else setSubmitError(error || "Lưu tài khoản thất bại, vui lòng thử lại.");
+    }
   };
 
   return (
@@ -48,6 +107,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
       <div className="bg-white p-8 rounded-md shadow-md w-full md:w-4/5 lg:w-3/4 xl:w-2/3 max-h-[90vh] overflow-y-auto">
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="bg-white rounded px-2 pt-2 pb-2 overflow-y-auto"
         >
           <div className="mb-4">
@@ -63,8 +123,8 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               value={formData.email}
               onChange={handleChange}
               className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
-              required
             />
+            <FieldError message={errors.email} />
           </div>
           <div className="mb-4">
             <label
@@ -76,11 +136,13 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
             <input
               type="password"
               name="password"
+              autoComplete="new-password"
+              placeholder={isEditing ? "Để trống nếu không đổi mật khẩu" : ""}
               value={formData.password}
               onChange={handleChange}
               className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
-              required
             />
+            <FieldError message={errors.password} />
           </div>
           <div className="mb-4">
             <label
@@ -95,8 +157,8 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               value={formData.ten}
               onChange={handleChange}
               className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
-              required
             />
+            <FieldError message={errors.ten} />
           </div>
           <div className="mb-4">
             <label
@@ -112,6 +174,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               onChange={handleChange}
               className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
             />
+            <FieldError message={errors.tuoi} />
           </div>
           <div className="mb-4">
             <label
@@ -145,6 +208,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               onChange={handleChange}
               className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
             />
+            <FieldError message={errors.ngaysinh} />
           </div>
           <div className="mb-4">
             <label
@@ -160,6 +224,7 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               onChange={handleChange}
               className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none focus:shadow-outline"
             />
+            <FieldError message={errors.sdt} />
           </div>
           <div className="mb-4">
             <label
@@ -179,6 +244,11 @@ const UserForm = ({ user = {}, onSubmit, closeForm }) => {
               <option value="Admin">Admin</option>
             </select>
           </div>
+          {submitError && (
+            <p className="text-red-600 text-sm font-medium mb-3 text-right">
+              {submitError}
+            </p>
+          )}
           <div className="flex justify-end space-x-2">
             <button
               type="submit"

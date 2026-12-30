@@ -1,7 +1,14 @@
 import axiosInstance from "../api/axiosConfig";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { touchSession } from "../utils/session";
+import FieldError from "./Common/FieldError";
+import {
+  collectErrors,
+  hasErrors,
+  validateEmail,
+  validateRequired,
+} from "../utils/validate";
 
 // ============================================================================
 // Login.jsx — FORM ĐĂNG NHẬP KHÁCH HÀNG
@@ -36,12 +43,20 @@ const LoginForm = ({ setIsLogin }) => {
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false); // bật/tắt hiện mật khẩu
+  const [errors, setErrors] = useState({}); // lỗi của từng ô, hiển thị dưới ô đó
   const [error, setError] = useState("");
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setError(""); // xoá lỗi cũ trước mỗi lần đăng nhập
-    postLogin(loginEmail, loginPassword);
+    const newErrors = collectErrors({
+      email: validateEmail(loginEmail),
+      password: validateRequired(loginPassword, "Vui lòng nhập mật khẩu."),
+    });
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
+
+    postLogin(loginEmail.trim(), loginPassword);
   };
 
   const postLogin = (email, password) => {
@@ -95,6 +110,7 @@ const LoginForm = ({ setIsLogin }) => {
       <div className="inline-block border-[1px] justify-center w-20 border-orange-400 border-solid mb-6"></div>
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="flex flex-col items-center justify-center"
       >
         <input
@@ -102,17 +118,24 @@ const LoginForm = ({ setIsLogin }) => {
           className="rounded-2xl px-2 py-1 w-4/5 md:w-full border-[1px] border-orange-300 m-1 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
           placeholder="Email"
           value={loginEmail}
-          onChange={(e) => setLoginEmail(e.target.value)}
-          required
+          onChange={(e) => {
+              setLoginEmail(e.target.value);
+              setErrors({ ...errors, email: "" });
+            }}
         />
+          <div className="w-4/5 md:w-full px-2">
+            <FieldError message={errors.email} />
+          </div>
         <div className="relative w-4/5 md:w-full m-1">
           <input
             type={showPassword ? "text" : "password"}
             className="rounded-2xl px-2 py-1 w-full border-[1px] border-orange-300 pr-14 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
             placeholder="Password"
             value={loginPassword}
-            onChange={(e) => setLoginPassword(e.target.value)}
-            required
+            onChange={(e) => {
+              setLoginPassword(e.target.value);
+              setErrors({ ...errors, password: "" });
+            }}
           />
           <button
             type="button"
@@ -123,6 +146,9 @@ const LoginForm = ({ setIsLogin }) => {
             {showPassword ? "Ẩn" : "Hiện"}
           </button>
         </div>
+          <div className="w-4/5 md:w-full px-2">
+            <FieldError message={errors.password} />
+          </div>
         <button
           type="submit"
           className="rounded-2xl mt-4 text-orange-600 bg-white w-full px-4 py-2 shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in"

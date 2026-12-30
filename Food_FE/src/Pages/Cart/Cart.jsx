@@ -4,13 +4,23 @@ import { formatCurrencyVND } from "../../Components/Common/finance";
 import { productImageUrl } from "../../Components/Common/imageUrl";
 import axiosInstance from "../../api/axiosConfig";
 import { useNavigate } from "react-router-dom";
+import FieldError from "../../Components/Common/FieldError";
+import {
+  collectErrors,
+  hasErrors,
+  validatePhone,
+  validateRequired,
+} from "../../utils/validate";
+
+// Tạm ẩn khung nhập mã giảm giá. Đổi thành true để hiện lại (API vẫn còn).
+const SHOW_VOUCHER = false;
 
 // ============================================================================
 // Cart.jsx — ⭐ TRANG GIỎ HÀNG & ĐẶT HÀNG (nhiều logic nghiệp vụ nhất frontend)
 // ----------------------------------------------------------------------------
 // BỐN KHỐI LOGIC CHÍNH:
 //   ① TÍNH TIỀN       : tạm tính → trừ voucher → thành tiền
-//   ② ÁP MÃ GIẢM GIÁ  : gọi POST /voucher/validate
+//   ② ÁP MÃ GIẢM GIÁ  : gọi POST /voucher/validate (đang ẨN, xem SHOW_VOUCHER)
 //   ③ KIỂM TRA ĐĂNG NHẬP TRƯỚC KHI ĐẶT (kèm ghi nhớ trang quay lại)
 //   ④ GỬI ĐƠN HÀNG    : validate form → POST /order → xóa giỏ → sang /Orders
 //
@@ -21,7 +31,8 @@ import { useNavigate } from "react-router-dom";
 //       ├── chưa đăng nhập → /Login (nhớ from:"/cart") → đăng nhập → quay lại giỏ
 //       └── đã đăng nhập   → hiện form nhập thông tin nhận hàng
 //                                │ bấm "ĐẶT HÀNG"
-//                                ├── validate rỗng + regex SĐT (lỗi → dừng)
+//                                ├── validate từng ô (lỗi hiện dưới ô → dừng)
+//                                ├── server báo 429 nếu vi phạm quy tắc chống spam
 //                                └── POST /order → clearCart() → /Orders
 //
 // ⚠️ Trang này KHÔNG được bọc RequireAuth trong routes.js — đó là CHỦ Ý:
@@ -40,9 +51,9 @@ const CartPage = () => {
   const [voucherCode, setVoucherCode] = useState("");
   const [voucher, setVoucher] = useState(null); // {code, giam, mota}
   const [voucherError, setVoucherError] = useState("");
-  const [orderError, setOrderError] = useState(""); // thông báo lỗi đặt hàng hiển thị trên form
+  const [errors, setErrors] = useState({}); // lỗi của từng ô, hiển thị dưới ô đó
+  const [orderError, setOrderError] = useState(""); // lỗi server trả về khi đặt hàng
   const [submitting, setSubmitting] = useState(false);
-  const name = localStorage.getItem("Name");
 
   // ==========================================================================
   // ① KHỐI TÍNH TIỀN — tính lại ở MỖI LẦN RENDER (không lưu vào state)
@@ -138,6 +149,7 @@ const CartPage = () => {
 
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    setErrors({ ...errors, [e.target.name]: "" });
   };
 
   // ==========================================================================
@@ -151,38 +163,24 @@ const CartPage = () => {
   //   => Tổng cộng đúng 10 chữ số, bắt đầu bằng 0. "0912345678" ✓
   //      "912345678" ✗ (thiếu số 0) · "0912 345 678" ✗ (có dấu cách)
   //   Backend dùng LẠI ĐÚNG regex này trong postOrder → validate 2 tầng.
-  //
-  // ⚠️ ĐOẠN CODE TRÙNG LẶP: cùng một phép kiểm tra SĐT được viết HAI LẦN liên
-  //    tiếp bên dưới — lần đầu báo bằng alert() (còn thiếu dấu ngoặc đóng
-  //    trong câu thông báo), lần sau báo bằng setOrderError().
-  //    Thực tế lần thứ hai KHÔNG BAO GIỜ CHẠY vì lần đầu đã return.
-  //    Nên xóa khối alert() và chỉ giữ setOrderError() cho nhất quán giao diện.
   // ==========================================================================
   const handleOrderSubmit = async (e) => {
     e.preventDefault(); // chặn hành vi mặc định của form (tải lại trang)
     setOrderError(""); // xoá lỗi cũ trước mỗi lần đặt hàng
 
-    // Kiểm tra 1: không được để trống 3 trường thông tin nhận hàng
-    if (
-      !formData.diachinhan.trim() ||
-      !formData.tennguoinhan.trim() ||
-      !formData.sdtnguoinhan.trim()
-    ) {
-      setOrderError("Bạn cần nhập đầy đủ thông tin nhận hàng.");
-      return;
-    }
-    // Kiểm tra 2: định dạng số điện thoại (xem giải thích regex ở trên)
-    const phoneRegex = /^0\d{9}$/;
-    if (!phoneRegex.test(formData.sdtnguoinhan.trim())) {
-      alert("Số điện thoại không hợp lệ (phải gồm 10 số và bắt đầu bằng số 0.");
-      return;
-    }
-    // ⚠️ KHỐI TRÙNG LẶP — không bao giờ chạy tới vì khối trên đã return
-    // Số điện thoại: bắt đầu bằng số 0 và đủ 10 chữ số
-    if (!/^0\d{9}$/.test(formData.sdtnguoinhan)) {
-      setOrderError("Số điện thoại không hợp lệ (phải gồm 10 chữ số và bắt đầu bằng số 0).");
-      return;
-    }
+    const newErrors = collectErrors({
+      diachinhan: validateRequired(
+        formData.diachinhan,
+        "Vui lòng nhập địa chỉ nhận hàng."
+      ),
+      tennguoinhan: validateRequired(
+        formData.tennguoinhan,
+        "Vui lòng nhập tên người nhận."
+      ),
+      sdtnguoinhan: validatePhone(formData.sdtnguoinhan),
+    });
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
 
     // --- Đóng gói dữ liệu gửi lên server ---
     const data = {
@@ -192,13 +190,11 @@ const CartPage = () => {
         ...item,
         tensp: itemDisplayName(item) + (item.note ? ` — Ghi chú: ${item.note}` : ""),
       })),
-      name: name, // ⚠️ định danh bằng TÊN lấy từ localStorage, không phải id trong token
       solongsanpham,
-      tongtien: thanhtien, // ⚠️ gửi số ĐÃ TRỪ voucher; server tin luôn, không tính lại
-      trangthai: "Chờ xác nhận", // trạng thái khởi đầu của vòng đời đơn hàng
-      diachinhan: formData.diachinhan,
-      tennguoinhan: formData.tennguoinhan,
-      sdtnguoinhan: formData.sdtnguoinhan,
+      tongtien: thanhtien, // ⚠️ server tin luôn, không tính lại
+      diachinhan: formData.diachinhan.trim(),
+      tennguoinhan: formData.tennguoinhan.trim(),
+      sdtnguoinhan: formData.sdtnguoinhan.trim(),
     };
     try {
       // setSubmitting khóa nút "ĐẶT HÀNG" (disabled) trong lúc chờ phản hồi
@@ -212,7 +208,8 @@ const CartPage = () => {
       setOrderError(
         error.response?.status === 401
           ? "Bạn cần đăng nhập để đặt hàng."
-          : "Đặt hàng thất bại, vui lòng thử lại."
+          : error.response?.data?.error ||
+              "Đặt hàng thất bại, vui lòng thử lại."
       );
     } finally {
       setSubmitting(false);
@@ -302,34 +299,36 @@ const CartPage = () => {
               </ul>
 
               {/* Mã giảm giá */}
-              <div className="mt-6 bg-white border border-orange-600 rounded-md p-4">
-                <p className="font-semibold mb-2">Mã giảm giá</p>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={voucherCode}
-                    onChange={(e) => setVoucherCode(e.target.value)}
-                    placeholder="VD: SWEET10"
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md uppercase focus:outline-none focus:ring-2 focus:ring-mintra-red/40"
-                  />
-                  <button
-                    type="button"
-                    onClick={applyVoucher}
-                    className="font-bold text-orange-600 bg-white border border-orange-600 px-4 py-2 rounded-md shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in"
-                  >
-                    Áp dụng
-                  </button>
+              {SHOW_VOUCHER && (
+                <div className="mt-6 bg-white border border-orange-600 rounded-md p-4">
+                  <p className="font-semibold mb-2">Mã giảm giá</p>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={voucherCode}
+                      onChange={(e) => setVoucherCode(e.target.value)}
+                      placeholder="VD: SWEET10"
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-md uppercase focus:outline-none focus:ring-2 focus:ring-mintra-red/40"
+                    />
+                    <button
+                      type="button"
+                      onClick={applyVoucher}
+                      className="font-bold text-orange-600 bg-white border border-orange-600 px-4 py-2 rounded-md shadow-md hover:text-white hover:bg-orange-600 transition duration-200 ease-in"
+                    >
+                      Áp dụng
+                    </button>
+                  </div>
+                  {voucher && (
+                    <p className="text-green-600 text-sm mt-2">
+                      ✓ {voucher.code}: {voucher.mota} (−
+                      {formatCurrencyVND(String(voucher.giam))})
+                    </p>
+                  )}
+                  {voucherError && (
+                    <p className="text-red-500 text-sm mt-2">{voucherError}</p>
+                  )}
                 </div>
-                {voucher && (
-                  <p className="text-green-600 text-sm mt-2">
-                    ✓ {voucher.code}: {voucher.mota} (−
-                    {formatCurrencyVND(String(voucher.giam))})
-                  </p>
-                )}
-                {voucherError && (
-                  <p className="text-red-500 text-sm mt-2">{voucherError}</p>
-                )}
-              </div>
+              )}
 
               {/* Tổng kết */}
               <div className="mt-4 bg-white border border-orange-600 rounded-md p-4 space-y-1">
@@ -362,7 +361,7 @@ const CartPage = () => {
 
           {/* Form nhập thông tin người nhận */}
           {showForm && cart.length > 0 && (
-            <form onSubmit={handleOrderSubmit} className="mt-4">
+            <form onSubmit={handleOrderSubmit} noValidate className="mt-4">
               <div className="mb-4">
                 <label
                   htmlFor="diachinhan"
@@ -374,11 +373,12 @@ const CartPage = () => {
                   type="text"
                   id="diachinhan"
                   name="diachinhan"
+                  maxLength={255}
                   value={formData.diachinhan}
                   onChange={handleInputChange}
-                  required
                   className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-mintra-red focus:border-mintra-red sm:text-sm"
                 />
+                <FieldError message={errors.diachinhan} />
               </div>
               <div className="mb-4">
                 <label
@@ -391,11 +391,12 @@ const CartPage = () => {
                   type="text"
                   id="tennguoinhan"
                   name="tennguoinhan"
+                  maxLength={100}
                   value={formData.tennguoinhan}
                   onChange={handleInputChange}
-                  required
                   className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-mintra-red focus:border-mintra-red sm:text-sm"
                 />
+                <FieldError message={errors.tennguoinhan} />
               </div>
               <div className="mb-4">
                 <label
@@ -410,9 +411,9 @@ const CartPage = () => {
                   name="sdtnguoinhan"
                   value={formData.sdtnguoinhan}
                   onChange={handleInputChange}
-                  required
                   className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-mintra-red focus:border-mintra-red sm:text-sm"
                 />
+                <FieldError message={errors.sdtnguoinhan} />
               </div>
               <button
                 type="submit"
