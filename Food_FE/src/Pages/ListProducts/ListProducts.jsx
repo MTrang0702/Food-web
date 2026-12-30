@@ -2,39 +2,29 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axiosInstance from "../../api/axiosConfig";
 import { productImageUrl } from "../../Components/Common/imageUrl";
+import Pagination from "../../Components/Common/Pagination";
 import { useCart } from "../../Context/CartContext";
 import { useFavorites } from "../../Components/Favorites/FavoritesContext";
 
 // ============================================================================
 // ListProducts.jsx — TRANG THỰC ĐƠN (danh sách + tìm kiếm + lọc + gom nhóm)
 // ----------------------------------------------------------------------------
-// ⭐ ĐẶC ĐIỂM KIẾN TRÚC: LỌC HOÀN TOÀN Ở PHÍA CLIENT.
-//   Tải TẤT CẢ sản phẩm 1 lần khi mở trang, sau đó mọi thao tác tìm kiếm/lọc
-//   đều xử lý trên mảng có sẵn trong bộ nhớ — KHÔNG gọi lại server.
-//     ƯU  : phản hồi tức thì, không có độ trễ mạng, backend nhẹ
-//     NHƯỢC: không phù hợp khi có hàng nghìn sản phẩm (tải nặng lần đầu).
-//            Lúc đó phải chuyển sang lọc + phân trang phía server.
+// ⭐ TÌM KIẾM, LỌC, PHÂN TRANG ĐỀU Ở SERVER.
+//   Mỗi lần đổi từ khóa / danh mục / giá / trang thì gọi lại GET /getProduct với
+//   các tham số tương ứng, server chỉ trả đúng 1 trang món.
 //
-// ⭐ CHUỖI XỬ LÝ DỮ LIỆU 3 BƯỚC (đọc theo thứ tự useMemo trong file):
-//     products (toàn bộ)
-//        │ .filter()  ← tìm theo tên + lọc danh mục + lọc khoảng giá
-//        ▼
-//     filtered
-//        │ .reduce() bằng Map  ← gom nhóm theo type_name
+//     search, activeType, priceIdx, page  →  API  →  products (1 trang)
+//        │ gom nhóm theo type_name bằng Map
 //        ▼
 //     sections  →  mỗi nhóm vẽ thành 1 carousel cuộn ngang
-//
-//   Cả 2 bước đều bọc useMemo: chỉ tính lại khi ĐÚNG các phụ thuộc đổi,
-//   tránh chạy lại vô ích ở mỗi lần gõ phím hay hover chuột.
 // ============================================================================
 
-// Các khoảng giá lọc sẵn. Dùng Infinity cho cận trên "không giới hạn"
-// -> phép so sánh `gia <= Infinity` luôn đúng, khỏi phải viết trường hợp riêng.
+// Các khoảng giá lọc sẵn. Thiếu min/max nghĩa là không giới hạn đầu đó.
 const PRICE_RANGES = [
-  { label: "Tất cả mức giá", min: 0, max: Infinity },
-  { label: "Dưới 35.000đ", min: 0, max: 35000 },
+  { label: "Tất cả mức giá" },
+  { label: "Dưới 35.000đ", max: 35000 },
   { label: "35.000đ – 55.000đ", min: 35000, max: 55000 },
-  { label: "Trên 55.000đ", min: 55000, max: Infinity },
+  { label: "Trên 55.000đ", min: 55000 },
 ];
 
 export default function ListProducts() {
@@ -43,7 +33,9 @@ export default function ListProducts() {
   const { isFavorite, toggleFavorite } = useFavorites();
   const [searchParams] = useSearchParams();
 
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState([]); // các món của trang hiện tại
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [types, setTypes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -82,53 +74,47 @@ export default function ListProducts() {
     []
   );
 
+  // Danh mục để vẽ chip lọc
   useEffect(() => {
-    const fetchData = async () => {
+    axiosInstance
+      .get("/getType")
+      .then((response) => setTypes(response.data))
+      .catch((err) => console.error("Lỗi tải danh mục:", err));
+  }, []);
+
+  // ⭐ Tải 1 trang món theo bộ lọc hiện tại.
+  //   - setTimeout 250ms (debounce): gõ liên tục thì chỉ gọi API sau khi ngừng gõ.
+  //   - cancelled: bỏ qua kết quả của lần gọi cũ nếu nó về trễ hơn lần gọi mới.
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const { min, max } = PRICE_RANGES[priceIdx];
       try {
-        // ⭐ Promise.all: gọi 2 API SONG SONG thay vì tuần tự.
-        // Nếu await lần lượt sẽ mất (t1 + t2); song song chỉ mất max(t1, t2).
-        const [spRes, typeRes] = await Promise.all([
-          axiosInstance.get("/getProduct"), // danh sách sản phẩm
-          axiosInstance.get("/getType"), // danh mục để vẽ chip lọc
-        ]);
-        setProducts(spRes.data);
-        setTypes(typeRes.data);
+        const { data } = await axiosInstance.get("/getProduct", {
+          params: { page, search: search.trim(), type: activeType, min, max },
+        });
+        if (cancelled) return;
+        setProducts(data.items);
+        setTotalPages(data.totalPages);
       } catch (err) {
         console.error("Lỗi tải sản phẩm:", err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
-    fetchData();
-  }, []);
+  }, [page, search, activeType, priceIdx]);
+
+  const changePage = (nextPage) => {
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // ==========================================================================
-  // BƯỚC 1 — LỌC: áp 3 tiêu chí ĐỒNG THỜI (quan hệ VÀ, không phải HOẶC)
-  // --------------------------------------------------------------------------
-  //   ① Từ khóa tìm kiếm : so khớp GẦN ĐÚNG, KHÔNG phân biệt hoa/thường
-  //                        (cả 2 vế đều .toLowerCase() rồi .includes())
-  //   ② Danh mục          : so khớp CHÍNH XÁC type_name (chip đang chọn)
-  //   ③ Khoảng giá        : min ≤ giaban ≤ max
-  //
-  // Dùng "early return false" cho từng tiêu chí -> đọc dễ hơn viết một biểu
-  // thức && dài dằng dặc.
-  //
-  // ⚠️ Tìm kiếm chưa bỏ dấu tiếng Việt: gõ "tra sua" KHÔNG ra "Trà Sữa".
-  //    Cải tiến: normalize("NFD").replace(/[̀-ͯ]/g, "") ở cả 2 vế.
-  // ==========================================================================
-  const filtered = useMemo(() => {
-    const range = PRICE_RANGES[priceIdx];
-    const q = search.trim().toLowerCase();
-    return products.filter((p) => {
-      if (q && !p.tensp.toLowerCase().includes(q)) return false;
-      if (activeType && p.type_name !== activeType) return false;
-      const gia = Number(p.giaban);
-      return gia >= range.min && gia <= range.max;
-    });
-  }, [products, search, activeType, priceIdx]);
-
-  // ==========================================================================
-  // BƯỚC 2 — GOM NHÓM THEO DANH MỤC (group by), dùng cấu trúc Map
+  // GOM NHÓM THEO DANH MỤC (group by), dùng cấu trúc Map
   // --------------------------------------------------------------------------
   // Vì sao dùng Map mà không dùng object thường {}?
   //   - Map GIỮ NGUYÊN THỨ TỰ CHÈN -> danh mục hiện đúng thứ tự sản phẩm trả về
@@ -141,13 +127,13 @@ export default function ListProducts() {
   // ==========================================================================
   const sections = useMemo(() => {
     const byType = new Map();
-    filtered.forEach((p) => {
+    products.forEach((p) => {
       if (!byType.has(p.type_name)) byType.set(p.type_name, []);
       byType.get(p.type_name).push(p);
     });
     // [...map.entries()] trải Map thành mảng [khóa, giá trị] rồi đổi tên trường
     return [...byType.entries()].map(([title, items]) => ({ title, items }));
-  }, [filtered]);
+  }, [products]);
 
   // ⭐ Điều hướng sang trang chi tiết, ĐÍNH KÈM cả object sản phẩm qua `state`.
   //   Nhờ vậy ProductDetail hiện được tên/giá/ảnh ngay mà không cần chờ API.
@@ -276,7 +262,10 @@ export default function ListProducts() {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1); // đổi bộ lọc thì quay về trang đầu
+            }}
             placeholder="Tìm món ngọt bạn thích..."
             className="flex-1 px-4 py-2.5 rounded-full border border-orange-600 bg-white focus:outline-none focus:ring-2 focus:ring-orange-600/30"
           />
@@ -310,6 +299,7 @@ export default function ListProducts() {
                       type="button"
                       onClick={() => {
                         setPriceIdx(i);
+                        setPage(1);
                         setPriceOpen(false);
                       }}
                       className={`w-full text-left px-4 py-2.5 font-bold transition-colors hover:bg-orange-600 hover:text-white ${
@@ -331,7 +321,10 @@ export default function ListProducts() {
         <div className="mt-4 flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => setActiveType("")}
+            onClick={() => {
+              setActiveType("");
+              setPage(1);
+            }}
             className={`px-4 py-1.5 rounded-full text-sm font-bold border transition ${
               activeType === ""
                 ? "bg-mintra-header text-white border-mintra-header"
@@ -344,9 +337,10 @@ export default function ListProducts() {
             <button
               key={t.idType}
               type="button"
-              onClick={() =>
-                setActiveType(activeType === t.type_name ? "" : t.type_name)
-              }
+              onClick={() => {
+                setActiveType(activeType === t.type_name ? "" : t.type_name);
+                setPage(1);
+              }}
               className={`px-4 py-1.5 rounded-full text-sm font-bold border transition ${
                 activeType === t.type_name
                   ? "bg-mintra-header text-white border-mintra-header"
@@ -369,6 +363,7 @@ export default function ListProducts() {
             <SectionCarousel key={s.title} title={s.title} items={s.items} />
           ))
         )}
+        <Pagination page={page} totalPages={totalPages} onChange={changePage} />
       </div>
     </main>
   );

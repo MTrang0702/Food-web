@@ -26,36 +26,26 @@ import ProductComments from "../../Components/Product/ProductComments";
 //      HƯỚNG SỬA: đổi route thành /list-products/detail/:idsp rồi lấy id từ
 //      useParams(), gọi API lấy đủ dữ liệu (dùng state chỉ như bộ đệm tăng tốc).
 //
-// ⚠️ BẢNG GIÁ SIZE & TOPPING ĐANG HARD-CODE trong file này, KHÔNG nằm trong CSDL.
-//    Muốn đổi giá topping phải sửa code và build lại. Đồng thời Admin không có
-//    màn hình nào quản lý được. Hướng phát triển: tạo bảng Size/Topping trong DB.
+// ⭐ GIÁ SIZE & TOPPING lấy từ database (API /menu-options, qua CartContext).
+//    Admin sửa ở trang "Size & Topping", server cũng tính tiền theo bảng đó.
 // ============================================================================
-
-// Bảng phụ phí theo size (cộng thêm vào giá gốc)
-const SIZES = [
-  { label: "S", extra: 0 }, // size nhỏ: không phụ phí
-  { label: "M", extra: 6000 },
-  { label: "L", extra: 10000 },
-];
-
-// Bảng topping, chọn được NHIỀU cái cùng lúc (cộng dồn phụ phí)
-const TOPPINGS = [
-  { name: "Trân châu đường đen", price: 8000 },
-  { name: "Thạch trái cây", price: 6000 },
-  { name: "Kem cheese", price: 10000 },
-  { name: "Sốt caramel", price: 5000 },
-  { name: "Kem tươi", price: 7000 },
-];
 
 const ProductDetail = () => {
   const [DetailProduct, setDetail] = useState();
   const [quantity, setQuantity] = useState(1);
-  const [size, setSize] = useState("S");
+  const [chosenSize, setSize] = useState(null); // null = chưa chọn, dùng size rẻ nhất
   const [selectedToppings, setSelectedToppings] = useState([]);
   const [note, setNote] = useState("");
   const [added, setAdded] = useState(false);
   const location = useLocation();
-  const { addDetailToCart } = useCart();
+  const { addDetailToCart, menuOptions, loadMenuOptions } = useCart();
+  const { sizes, toppings } = menuOptions;
+  const size = chosenSize ?? sizes[0]?.ten;
+
+  // Lấy giá mới nhất mỗi lần mở trang, phòng khi admin vừa đổi
+  useEffect(() => {
+    loadMenuOptions();
+  }, [loadMenuOptions]);
   const { isFavorite, toggleFavorite } = useFavorites();
 
   // ⚠️ Không có `?.` -> vào thẳng URL (state = null) sẽ NÉM LỖI, trắng trang.
@@ -95,12 +85,12 @@ const ProductDetail = () => {
   // `?.extra || 0` : phòng khi size không khớp phần tử nào -> tránh lỗi undefined.
   // ==========================================================================
   const extraPrice = useMemo(() => {
-    const sizeExtra = SIZES.find((s) => s.label === size)?.extra || 0;
-    const toppingExtra = TOPPINGS.filter((t) =>
-      selectedToppings.includes(t.name)
-    ).reduce((sum, t) => sum + t.price, 0);
+    const sizeExtra = sizes.find((s) => s.ten === size)?.gia || 0;
+    const toppingExtra = toppings
+      .filter((t) => selectedToppings.includes(t.ten))
+      .reduce((sum, t) => sum + t.gia, 0);
     return sizeExtra + toppingExtra;
-  }, [size, selectedToppings]);
+  }, [sizes, toppings, size, selectedToppings]);
 
   // Đơn giá thực tế của 1 ly với tùy chọn hiện tại.
   // Giá trị này được đẩy vào giỏ dưới dạng `giaban` (xem CartContext.addItem).
@@ -191,21 +181,21 @@ const ProductDetail = () => {
                   <div className="mt-6">
                     <span className="font-semibold text-sm">Chọn size</span>
                     <div className="flex gap-2 mt-2">
-                      {SIZES.map((s) => (
+                      {sizes.map((s) => (
                         <button
-                          key={s.label}
+                          key={s.ten}
                           type="button"
-                          onClick={() => setSize(s.label)}
+                          onClick={() => setSize(s.ten)}
                           className={`px-4 py-2 rounded-lg border text-sm font-bold transition ${
-                            size === s.label
+                            size === s.ten
                               ? "bg-mintra-red text-white border-mintra-red"
                               : "bg-white border-gray-300 hover:border-mintra-red"
                           }`}
                         >
-                          {s.label}
-                          {s.extra > 0 && (
+                          {s.ten}
+                          {s.gia > 0 && (
                             <span className="block text-[10px] font-normal">
-                              +{(s.extra / 1000).toFixed(0)}k
+                              +{s.gia / 1000}k
                             </span>
                           )}
                         </button>
@@ -219,18 +209,18 @@ const ProductDetail = () => {
                       Topping (tùy chọn)
                     </span>
                     <div className="flex flex-wrap gap-2 mt-2">
-                      {TOPPINGS.map((t) => (
+                      {toppings.map((t) => (
                         <button
-                          key={t.name}
+                          key={t.ten}
                           type="button"
-                          onClick={() => toggleTopping(t.name)}
+                          onClick={() => toggleTopping(t.ten)}
                           className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition ${
-                            selectedToppings.includes(t.name)
+                            selectedToppings.includes(t.ten)
                               ? "bg-mintra-tan border-mintra-red text-mintra-red"
                               : "bg-white border-gray-300 hover:border-mintra-red"
                           }`}
                         >
-                          {t.name} +{(t.price / 1000).toFixed(0)}k
+                          {t.ten} +{t.gia / 1000}k
                         </button>
                       ))}
                     </div>
@@ -284,7 +274,7 @@ const ProductDetail = () => {
                           ✓ Đã thêm vào giỏ
                         </span>
                       )}
-                      {newdata.soluong === 0 ? (
+                      {newdata.soluong <= 0 ? (
                         <p>Tạm thời hết hàng</p>
                       ) : (
                         <button

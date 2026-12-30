@@ -16,16 +16,12 @@ export default function FeaturedProducts() {
   const { isFavorite, toggleFavorite } = useFavorites();
 
   useEffect(() => {
-    axiosInstance.get("/getProduct")
-      .then((r) => setData(Array.isArray(r.data) ? r.data : []))
+    // 8 món còn nhiều hàng nhất
+    axiosInstance.get("/getProduct", { params: { sort: "stock", limit: 8 } })
+      .then((r) => setData(r.data.items))
       .catch(() => setData([]))
       .finally(() => setLoading(false));
   }, []);
-
-  // Ưu tiên món còn hàng, lấy 8 món đầu
-  const featured = [...data]
-    .sort((a, b) => (b.soluong || 0) - (a.soluong || 0))
-    .slice(0, 8);
 
   const onBuy = (p) => {
     const token = localStorage.getItem("token");
@@ -59,13 +55,13 @@ export default function FeaturedProducts() {
               </div>
             ))}
           </div>
-        ) : featured.length === 0 ? (
+        ) : data.length === 0 ? (
           <div className="text-center py-10 text-mintra-brown/70">
             Chưa có sản phẩm nào.
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-            {featured.map((p, idx) => (
+            {data.map((p, idx) => (
               <article key={p.idsp} className="hl-product-card">
                 <div
                   className="cursor-pointer relative aspect-[4/3] overflow-hidden"

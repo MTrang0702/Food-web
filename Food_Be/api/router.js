@@ -33,6 +33,7 @@ const path = require("path");
 const ProductsController = require("./Controller/ProductController");
 const AdminController = require("./Controller/AdminController");
 const UserFeaturesController = require("./Controller/UserFeaturesController");
+const MenuOptionController = require("./Controller/MenuOptionController");
 const { requireAuth, requireAdmin } = require("./middleware/auth");
 
 module.exports = function (app) {
@@ -96,6 +97,14 @@ module.exports = function (app) {
   app.route("/Type/:id").put(requireAdmin, AdminController.updateType);
   //xoa
   app.route("/Type/:id").delete(requireAdmin, AdminController.deleteType);
+
+  // --- SIZE & TOPPING ------------------------------------------------------
+  app.route("/menu-options").get(MenuOptionController.getMenuOptions);
+  for (const [path, table] of [["/sizes", "Size"], ["/toppings", "Topping"]]) {
+    const { create, update, remove } = MenuOptionController.crudFor(table);
+    app.route(path).post(requireAdmin, create);
+    app.route(`${path}/:id`).put(requireAdmin, update).delete(requireAdmin, remove);
+  }
   ///
 
   // --- SẢN PHẨM ------------------------------------------------------------

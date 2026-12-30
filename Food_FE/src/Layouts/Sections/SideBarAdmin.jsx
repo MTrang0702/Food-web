@@ -57,6 +57,14 @@ export default function SideBarAdmin() {
           </li>
           <li>
             <Link
+              to="/admin/menu-options"
+              className={`block py-3 px-4 origin-left transition duration-200 hover:text-mintra-headerGold hover:scale-110 ${isActive("/admin/menu-options") ? "text-mintra-headerGold font-semibold" : "text-white"}`}
+            >
+              Size & Topping
+            </Link>
+          </li>
+          <li>
+            <Link
               to="/admin/accounts"
               className={`block py-3 px-4 origin-left transition duration-200 hover:text-mintra-headerGold hover:scale-110 ${isActive("/admin/accounts") ? "text-mintra-headerGold font-semibold" : "text-white"}`}
             >

@@ -34,8 +34,13 @@ DB_HOST=127.0.0.1
 DB_USER=root
 DB_PASSWORD=mật_khẩu_mysql_của_bạn
 DB_NAME=FoodStore
-JWT_SECRET=foodweb_jwt_secret_key
-JWT_EXPIRES_IN=1h
+JWT_SECRET=khóa_ngẫu_nhiên_tạo_bằng_lệnh_bên_dưới
+```
+
+Chép `.env.example` thành `.env` rồi điền giá trị. Tạo khóa cho `JWT_SECRET`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 ### Bước 3 – Cài dependencies

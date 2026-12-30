@@ -17,6 +17,7 @@
 const util = require("util");
 
 const db = require("../Database");
+const { queryPage, likePattern } = require("../pagination");
 const { request } = require("http");
 const { response } = require("express");
 const bcrypt = require("bcryptjs");
@@ -135,7 +136,7 @@ module.exports = {
 
         const token = jwt.sign(
           { idnguoidung: user.idnguoidung, role: user.role, ten: user.ten },
-          process.env.JWT_SECRET || "your_jwt_secret",
+          process.env.JWT_SECRET,
           { expiresIn: "7d" } // token sống dài; phiên thực tế do idle-timeout 1h ở FE quyết định
         );
         res.status(200).json({ token, Name, role });
@@ -245,33 +246,35 @@ module.exports = {
   // Đúng tinh thần trang quản trị: Admin phải THẤY ĐƯỢC HẾT để còn sửa,
   // trong khi trang khách chỉ hiện món đã hoàn chỉnh.
   //
-  // ⚠️ Trả 404 khi bảng rỗng là chưa hợp lý — "không có sản phẩm nào" là kết
-  //    quả bình thường, nên trả 200 với mảng rỗng.
+  // Tìm kiếm và phân trang ngay trong SQL: ?search=...&page=...&limit=...
   // ==========================================================================
   //hienthi sanpham
-  getProducts: (req, res) => {
-    // SQL query to fetch all products with details from SanPham and SanPhamChiTiet tables
-    const query = `
-    SELECT sp.idsp, sp.tensp, sp.hinhanh, sp.soluong, sp.giaban, sp.idType,
-       tp.type_name, sct.motasanpham, sct.thuonghieu
-FROM SanPham sp
-LEFT JOIN SanPhamChiTiet sct ON sp.idsp = sct.idsp
-LEFT JOIN type tp ON sp.idType = tp.idType;
-
-    `;
-
-    db.query(query, (err, results) => {
-      if (err) {
-        console.error("Error fetching products:", err);
-        return res.status(500).json({ error: "Error fetching products" });
-      }
-
-      if (results.length === 0) {
-        return res.status(404).json({ error: "No products found" });
-      }
-
-      res.status(200).json({ products: results });
-    });
+  getProducts: async (req, res) => {
+    // Tìm theo tên món HOẶC tên loại. LEFT JOIN để vẫn thấy món chưa có loại.
+    const pattern = likePattern(req.query.search || "");
+    try {
+      const { items, ...page } = await queryPage(
+        db.promise(),
+        {
+          select: `sp.idsp, sp.tensp, sp.hinhanh, sp.soluong, sp.giaban, sp.idType,
+                   tp.type_name, sct.motasanpham, sct.thuonghieu`,
+          from: `SanPham sp
+                 LEFT JOIN SanPhamChiTiet sct ON sp.idsp = sct.idsp
+                 LEFT JOIN Type tp ON sp.idType = tp.idType`,
+          where: {
+            sql: "(sp.tensp LIKE ? OR tp.type_name LIKE ?)",
+            params: [pattern, pattern],
+          },
+          orderBy: "sp.idsp",
+        },
+        req.query,
+        8
+      );
+      res.status(200).json({ products: items, ...page });
+    } catch (err) {
+      console.error("Error fetching products:", err);
+      res.status(500).json({ error: "Error fetching products" });
+    }
   },
   // --------------------------------------------------------------------------
   // createProduct — POST /Product
@@ -507,79 +510,50 @@ LEFT JOIN type tp ON sp.idType = tp.idType;
   //   getOrder (khách)  : 3 truy vấn riêng lẻ, ghép bằng .filter()
   //   getOrderAdmin     : 1 truy vấn LEFT JOIN + gom nhóm bằng .reduce()
   //
-  // VẤN ĐỀ CỦA JOIN: SQL trả về BẢNG PHẲNG bị lặp thông tin đơn hàng —
-  //   1 đơn có 3 món => 3 dòng, mỗi dòng lặp lại tennguoinhan, tongtien...
-  //
-  // .reduce() dựng lại cấu trúc LỒNG NHAU mà FE cần:
-  //   - Chưa thấy iddonhang trong mảng tích lũy `acc` -> tạo object đơn mới
-  //   - Đã có rồi -> chỉ push thêm 1 phần tử vào order.details
-  //   - if (row.iddonhangchitiet) : bỏ qua dòng NULL do LEFT JOIN sinh ra khi
-  //     đơn hàng chưa/không có chi tiết nào.
-  // Kết quả: [{ iddonhang, tennguoinhan, ..., details: [{...}, {...}] }, ...]
-  //
-  // ⚠️ Lấy TẤT CẢ đơn không phân trang, không lọc — dữ liệu lớn sẽ nặng.
-  //    console.log(ordersWithDetails) cũng nên bỏ khi chạy thật (đầy log).
+  // Tham số: ?status=...&search=(tên người nhận)&page=...&limit=...
+  // Kết quả: { orders: [{ ..., details: [...] }], total, page, totalPages }
   // ==========================================================================
-  getOrderAdmin: (req, res) => {
-    const sql = `
-      SELECT dh.iddonhang, dh.idnguoidung, dh.solongsanpham, dh.trangthai, dh.tongtien,
-             dh.diachinhan, dh.tennguoinhan, dh.sdtnguoinhan, dh.created_at, dh.updated_at,
-             dhct.iddonhangchitiet, dhct.tensanpham, dhct.price, dhct.Quantity, dhct.hinhanh,
-             dhct.created_at AS detail_created_at, dhct.updated_at AS detail_updated_at
-      FROM DonHang dh
-      LEFT JOIN DonHangChiTiet dhct ON dh.iddonhang = dhct.iddonhang
-    `;
+  getOrderAdmin: async (req, res) => {
+    const { status, search } = req.query;
+    const conditions = ["COALESCE(tennguoinhan, '') LIKE ?"];
+    const params = [likePattern(search || "")];
+    if (status) {
+      conditions.push("trangthai = ?");
+      params.push(String(status));
+    }
 
-    db.query(sql, (error, results) => {
-      if (error) {
-        console.error("Error fetching orders with details:", error);
-        res.status(500).json({ error: "Error fetching orders with details" });
-        return;
-      }
+    try {
+      const conn = db.promise();
+      const { items: orders, ...page } = await queryPage(
+        conn,
+        {
+          select: "*",
+          from: "DonHang",
+          where: { sql: conditions.join(" AND "), params },
+          orderBy: "iddonhang DESC", // đơn mới nhất lên đầu
+        },
+        req.query,
+        10
+      );
 
-      // Biến kết quả thành một mảng chi tiết
-      const ordersWithDetails = results.reduce((acc, row) => {
-        // Tìm đơn hàng trong mảng đã có hay chưa
-        let order = acc.find((o) => o.iddonhang === row.iddonhang);
-
-        // Nếu chưa có, thêm mới đơn hàng vào mảng
-        if (!order) {
-          order = {
-            iddonhang: row.iddonhang,
-            idnguoidung: row.idnguoidung,
-            solongsanpham: row.solongsanpham,
-            trangthai: row.trangthai,
-            tongtien: row.tongtien,
-            diachinhan: row.diachinhan,
-            tennguoinhan: row.tennguoinhan,
-            sdtnguoinhan: row.sdtnguoinhan,
-            created_at: row.created_at,
-            updated_at: row.updated_at,
-            details: [],
-          };
-          acc.push(order);
-        }
-
-        // Thêm chi tiết đơn hàng vào mảng chi tiết của đơn hàng
-        if (row.iddonhangchitiet) {
-          order.details.push({
-            iddonhangchitiet: row.iddonhangchitiet,
-            tensanpham: row.tensanpham,
-            price: row.price,
-            Quantity: row.Quantity,
-            hinhanh: row.hinhanh,
-            created_at: row.detail_created_at,
-            updated_at: row.detail_updated_at,
-          });
-        }
-
-        return acc;
-      }, []);
-
-      // Trả về kết quả là một mảng đơn hàng kèm chi tiết
-      console.log(ordersWithDetails);
-      res.json(ordersWithDetails);
-    });
+      // Phân trang trên bảng DonHang trước, rồi mới lấy chi tiết của các đơn
+      // trong trang. Nếu JOIN rồi mới LIMIT thì sẽ cắt theo số MÓN, sai số đơn.
+      const [details] = orders.length
+        ? await conn.query("SELECT * FROM DonHangChiTiet WHERE iddonhang IN (?)", [
+            orders.map((order) => order.iddonhang),
+          ])
+        : [[]];
+      res.json({
+        orders: orders.map((order) => ({
+          ...order,
+          details: details.filter((d) => d.iddonhang === order.iddonhang),
+        })),
+        ...page,
+      });
+    } catch (error) {
+      console.error("Error fetching orders with details:", error);
+      res.status(500).json({ error: "Error fetching orders with details" });
+    }
   },
 
   // ==========================================================================
@@ -650,12 +624,29 @@ LEFT JOIN type tp ON sp.idType = tp.idType;
   //    BinhLuan của người đó đều bị xóa sạch (xem ràng buộc trong database.sql
   //    và migration_sweet.sql). Doanh thu trong Dashboard vì thế sẽ GIẢM theo.
   //    Cũng chưa chặn admin tự xóa chính tài khoản mình đang dùng.
-  deleteUsers: (req, res) => {
+  deleteUsers: async (req, res) => {
     const { id } = req.params;
-    const query = `DELETE FROM User WHERE idnguoidung = ?`;
-    db.query(query, [id], (err) => {
-      if (err) throw err;
+    try {
+      await db.withTransaction(async (conn) => {
+        // Xóa tài khoản sẽ xóa luôn đơn hàng (ON DELETE CASCADE), nên phải trả
+        // lại kho cho các đơn đang giữ hàng mà chưa giao đi.
+        await conn.query(
+          `UPDATE SanPham sp
+             JOIN (SELECT ct.idsp, SUM(ct.Quantity) AS quantity
+                   FROM DonHangChiTiet ct
+                   JOIN DonHang dh ON dh.iddonhang = ct.iddonhang
+                   WHERE dh.idnguoidung = ? AND dh.da_tru_kho = 1
+                     AND dh.trangthai IN ('Chờ xác nhận', 'Đang xử lý')
+                   GROUP BY ct.idsp) giu ON giu.idsp = sp.idsp
+              SET sp.soluong = sp.soluong + giu.quantity`,
+          [id]
+        );
+        await conn.query("DELETE FROM User WHERE idnguoidung = ?", [id]);
+      });
       res.sendStatus(200);
-    });
+    } catch (err) {
+      console.error("Error deleting user:", err);
+      res.status(500).json({ error: "Lỗi khi xóa tài khoản" });
+    }
   },
 };

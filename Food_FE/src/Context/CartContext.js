@@ -21,7 +21,14 @@
 // giữa điện thoại và máy tính. (Khác với Favorites — cái đó có đồng bộ server.)
 // ============================================================================
 
-import React, { useState, createContext, useContext, useEffect } from "react";
+import React, {
+  useState,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+} from "react";
+import axiosInstance from "../api/axiosConfig";
 
 const CartContext = createContext();
 
@@ -50,6 +57,21 @@ export const CartProvider = ({ children }) => {
     item.key ? item : { ...item, key: buildKey(item.idsp, item.size, item.toppings) }
   );
   const [cart, setCart] = useState(normalized);
+
+  // --- BẢNG GIÁ SIZE & TOPPING (lấy từ database, admin sửa được) ------------
+  // sizes xếp theo giá tăng dần -> sizes[0] là size mặc định (rẻ nhất).
+  const [menuOptions, setMenuOptions] = useState({ sizes: [], toppings: [] });
+  const loadMenuOptions = useCallback(async () => {
+    try {
+      const response = await axiosInstance.get("/menu-options");
+      setMenuOptions(response.data);
+    } catch (error) {
+      console.error("Lỗi tải bảng giá size, topping:", error);
+    }
+  }, []);
+  useEffect(() => {
+    loadMenuOptions();
+  }, [loadMenuOptions]);
 
   // --- TỰ ĐỘNG LƯU: mỗi khi `cart` đổi thì ghi lại xuống localStorage -------
   // Nhờ effect này, KHÔNG hàm nào (addItem/updateQuantity/removeFromCart...)
@@ -145,11 +167,16 @@ export const CartProvider = ({ children }) => {
   // --- HAI HÀM BỌC NGOÀI (wrapper) -----------------------------------------
   // Cả 2 đều gọi addItem, chỉ khác cách truyền tham số:
   //   addToCart       : dùng ở trang danh sách (ListProducts, Favorites) —
-  //                     thêm nhanh 1 món, mặc định size S (không phụ phí), không topping
+  //                     thêm nhanh 1 món, size rẻ nhất, không topping
   //   addDetailToCart : dùng ở trang chi tiết — kèm size/topping/ghi chú
   // Giữ tên hàm cũ để các trang viết từ trước không phải sửa lại (backward compatible).
   // Giữ API cũ để các trang khác không phải sửa
-  const addToCart = (product) => addItem(product, { quantity: 1 });
+  const addToCart = (product) =>
+    addItem(product, {
+      quantity: 1,
+      size: menuOptions.sizes[0]?.ten,
+      extraPrice: menuOptions.sizes[0]?.gia,
+    });
   const addDetailToCart = (product, quantity, options = {}) =>
     addItem(product, { ...options, quantity });
 
@@ -207,6 +234,8 @@ export const CartProvider = ({ children }) => {
         removeFromCart,
         clearCart,
         confirmCart,
+        menuOptions,
+        loadMenuOptions,
       }}
     >
       {children}

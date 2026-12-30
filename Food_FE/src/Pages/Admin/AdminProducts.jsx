@@ -1,6 +1,7 @@
 import { productImageUrl } from "../../Components/Common/imageUrl";
 import axiosInstance from "../../api/axiosConfig";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import Pagination from "../../Components/Common/Pagination";
 import AddProduct from "../../Components/Product/AddProduct";
 import UpdateProduct from "../../Components/Product/UpdateProduct";
 import { useNavigate } from "react-router-dom";
@@ -8,20 +9,8 @@ import { useNavigate } from "react-router-dom";
 // ============================================================================
 // AdminProducts.jsx — QUẢN LÝ SẢN PHẨM (bảng + tìm kiếm + phân trang + CRUD)
 // ----------------------------------------------------------------------------
-// ⭐ HAI KỸ THUẬT CHÍNH CẦN GIẢI THÍCH KHI BÁO CÁO:
-//
-//   ① TÌM KIẾM + PHÂN TRANG ĐỀU Ở PHÍA CLIENT
-//      Tải toàn bộ sản phẩm 1 lần rồi cắt mảng để hiển thị.
-//      CHUỖI XỬ LÝ:  data → filteredData (lọc) → currentProducts (cắt trang)
-//      Quan trọng: LỌC TRƯỚC, CẮT TRANG SAU — nếu làm ngược thì chỉ tìm được
-//      trong phạm vi trang đang xem.
-//
-//   ② CÔNG THỨC CẮT TRANG (chuẩn, dùng lại y hệt ở AdminNews.jsx):
-//         indexOfLast  = currentPage × productsPerPage
-//         indexOfFirst = indexOfLast − productsPerPage
-//         .slice(indexOfFirst, indexOfLast)
-//      Trang 2, 8 món/trang → last = 16, first = 8 → lấy phần tử [8..15] ✓
-//      Số nút trang = Math.ceil(tổng số món sau lọc / số món mỗi trang)
+// ⭐ TÌM KIẾM + PHÂN TRANG Ở SERVER: mỗi lần đổi từ khóa hoặc trang thì gọi lại
+//   GET /getProductinadmin?search=...&page=... và chỉ nhận đúng 8 món.
 //
 // ⚠️ Bấm [Xóa] là xóa NGAY, không có hộp thoại xác nhận (UserTable.jsx thì có).
 //    Nên bổ sung cho nhất quán và tránh xóa nhầm khi demo.
@@ -29,18 +18,13 @@ import { useNavigate } from "react-router-dom";
 
 export default function AdminProducts() {
   const [data, setData] = useState([]);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [productsPerPage] = useState(8); // Số sản phẩm trên mỗi trang
+  const [totalPages, setTotalPages] = useState(1);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [isOpenAdd, setIsOpenAdd] = useState(false);
   const [isOpenUpdate, setIsOpenUpdate] = useState(false);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
   const navigate = useNavigate();
   const roleuser = localStorage.getItem("role");
   useEffect(() => {
@@ -49,35 +33,29 @@ export default function AdminProducts() {
     }
   }, [navigate, roleuser]);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
-      const response = await axiosInstance.get("/getProductinadmin");
-      setData(response.data.products);
-      console.log(response.data);
+      const { data: result } = await axiosInstance.get("/getProductinadmin", {
+        params: { search: searchTerm.trim(), page: currentPage },
+      });
+      setData(result.products);
+      setTotalPages(result.totalPages);
+      setCurrentPage(result.page); // server lùi trang nếu vừa xóa món cuối của trang
     } catch (err) {
-      setError(err);
-    } finally {
-      setLoading(false);
+      console.error("Lỗi tải sản phẩm:", err);
     }
-  };
+  }, [searchTerm, currentPage]);
+
+  // Chờ 250ms sau lần gõ cuối rồi mới tìm, tránh gọi API ở từng phím bấm
+  useEffect(() => {
+    const timer = setTimeout(fetchData, 250);
+    return () => clearTimeout(timer);
+  }, [fetchData]);
 
   const handleSearch = (e) => {
     setSearchTerm(e.target.value);
-    // ⭐ CHI TIẾT QUAN TRỌNG: phải reset về trang 1 khi tìm kiếm.
-    // Nếu đang ở trang 5 mà gõ từ khóa chỉ còn 2 kết quả, không reset thì
-    // bảng sẽ TRỐNG TRƠN (vì .slice(32, 40) của mảng 2 phần tử = []).
     setCurrentPage(1); // Reset về trang đầu tiên khi tìm kiếm
   };
-
-  // Lọc theo TÊN SẢN PHẨM **HOẶC** TÊN LOẠI (quan hệ HOẶC — dùng ||)
-  // ⚠️ product.type_name có thể là null (sản phẩm chưa gán loại, hoặc loại đã
-  //    bị xóa với ON DELETE SET NULL) -> .toLowerCase() sẽ NÉM LỖI, vỡ trang.
-  //    Sửa: (product.type_name || "").toLowerCase()
-  const filteredData = data.filter(
-    (product) =>
-      product.tensp.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.type_name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   const closeUpdate = () => {
     setIsOpenUpdate(false);
@@ -87,23 +65,10 @@ export default function AdminProducts() {
     setIsOpenAdd(false);
   };
 
-  // ⭐ CẮT TRANG: xem công thức đã giải thích ở đầu file.
-  // Lưu ý cắt trên `filteredData` (đã lọc) chứ không phải `data` (gốc).
-  // Tính toán index của sản phẩm đầu và cuối cùng trên từng trang
-  const indexOfLastProduct = currentPage * productsPerPage;
-  const indexOfFirstProduct = indexOfLastProduct - productsPerPage;
-  const currentProducts = filteredData.slice(
-    indexOfFirstProduct,
-    indexOfLastProduct
-  );
-
   const updateProduct = (product) => {
     setSelectedProduct(product);
     setIsOpenUpdate(true);
   };
-
-  // Chuyển đổi trang
-  const paginate = (pageNumber) => setCurrentPage(pageNumber);
 
   // ⚠️ Xóa NGAY không hỏi lại. Sau khi xóa gọi fetchData() để tải lại danh sách
   //    từ server (khác với cập nhật lạc quan ở các trang khác) — chậm hơn một
@@ -168,7 +133,7 @@ export default function AdminProducts() {
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
-          {currentProducts.map((product) => (
+          {data.map((product) => (
             <tr key={product.idsp}>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 {product.idsp}
@@ -216,24 +181,11 @@ export default function AdminProducts() {
           ))}
         </tbody>
       </table>
-      <div className="flex justify-center mt-4">
-        {Array.from(
-          { length: Math.ceil(filteredData.length / productsPerPage) },
-          (_, index) => (
-            <button
-              key={index}
-              onClick={() => paginate(index + 1)}
-              className={`mx-1 px-4 py-2 rounded-md font-bold border border-orange-600 shadow-md transition duration-200 ease-in focus:outline-none ${
-                currentPage === index + 1
-                  ? "bg-orange-600 text-white"
-                  : "bg-white text-orange-600 hover:bg-orange-600 hover:text-white"
-              }`}
-            >
-              {index + 1}
-            </button>
-          )
-        )}
-      </div>
+      <Pagination
+        page={currentPage}
+        totalPages={totalPages}
+        onChange={setCurrentPage}
+      />
       {isOpenAdd && <AddProduct close={() => closeCreate()} />}
       {isOpenUpdate && (
         <UpdateProduct

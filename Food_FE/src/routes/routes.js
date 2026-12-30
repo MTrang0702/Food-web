@@ -33,6 +33,7 @@ import AdminLayout from "../Layouts/AdminLayout";
 import AdminProducts from "../Pages/Admin/AdminProducts";
 import AdminNews from "../Pages/Admin/AdminNews/AdminNews";
 import TypeFood from "../Pages/Admin/AdminTypes/AdminTypes";
+import AdminMenuOptions from "../Pages/Admin/AdminMenuOptions/AdminMenuOptions";
 import OrdersManagerment from "../Pages/Admin/Donhang/OrdersManagerment";
 import UserTable from "../Pages/Admin/Accounts/UserTable";
 import ProtectedRoute from "./ProtectedRoute";
@@ -124,6 +125,7 @@ function Router() {
         { path: "/admin/products", element: <AdminProducts /> },
         { path: "/admin/news", element: <AdminNews /> },
         { path: "/admin/types", element: <TypeFood /> },
+        { path: "/admin/menu-options", element: <AdminMenuOptions /> },
         { path: "/admin/orders", element: <OrdersManagerment /> },
         { path: "/admin/accounts", element: <UserTable /> },
       ],

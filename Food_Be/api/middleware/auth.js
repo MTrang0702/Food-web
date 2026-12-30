@@ -38,7 +38,7 @@ const requireAuth = (req, res, next) => {
   // Giải mã + kiểm tra chữ ký và hạn dùng (exp) của token
   jwt.verify(
     token,
-    process.env.JWT_SECRET || "your_jwt_secret",
+    process.env.JWT_SECRET,
     (err, decoded) => {
       if (err) {
         // err xảy ra khi: token bị sửa, sai JWT_SECRET, hoặc quá hạn 7 ngày (expiresIn)

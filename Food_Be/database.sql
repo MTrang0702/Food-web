@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS `DonHang` (
   `diachinhan`    VARCHAR(255)   DEFAULT NULL,
   `tennguoinhan`  VARCHAR(100)   DEFAULT NULL,
   `sdtnguoinhan`  VARCHAR(15)    DEFAULT NULL,
+  `da_tru_kho`    TINYINT(1)     NOT NULL DEFAULT 0, -- 1 = đơn đang giữ hàng trong kho
   `created_at`    TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`    TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`iddonhang`),
@@ -123,6 +124,7 @@ CREATE TABLE IF NOT EXISTS `DonHangChiTiet` (
 
 -- ============================================================
 -- Dữ liệu mẫu (Seed Data)
+-- Bảng Size, Topping được backend tự tạo khi khởi động (Food_Be/api/schema.js)
 -- ============================================================
 
 -- Loại món ăn

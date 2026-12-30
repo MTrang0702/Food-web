@@ -14,6 +14,7 @@
 // ============================================================================
 require("dotenv").config();
 const mysql = require("mysql2");
+const { ensureSchema } = require("./schema");
 
 const db = mysql.createPool({
   host: process.env.DB_HOST || "127.0.0.1",
@@ -39,38 +40,11 @@ db.withTransaction = async (work) => {
   }
 };
 
-// Cột DonHangChiTiet.idsp (để trừ kho theo mã món) được thêm sau khi dự án đã có
-// dữ liệu. Database cũ chưa có cột thì tự thêm một lần lúc khởi động, đồng thời
-// điền idsp cho các đơn cũ dựa vào tên món.
-const ensureOrderDetailProductId = async () => {
-  const conn = db.promise();
-  const [columns] = await conn.query(
-    "SHOW COLUMNS FROM DonHangChiTiet LIKE 'idsp'"
-  );
-  if (columns.length > 0) return;
-
-  await conn.query(
-    `ALTER TABLE DonHangChiTiet
-       ADD COLUMN idsp INT DEFAULT NULL,
-       ADD CONSTRAINT fk_chitietdh_sanpham FOREIGN KEY (idsp)
-         REFERENCES SanPham (idsp) ON DELETE SET NULL ON UPDATE CASCADE`
-  );
-  // Tên trong đơn cũ có dạng "Trà Sữa Matcha" hoặc "Trà Sữa Matcha (Size L, ...)"
-  await conn.query(
-    `UPDATE DonHangChiTiet ct
-       JOIN SanPham sp
-         ON ct.tensanpham = sp.tensp
-         OR LEFT(ct.tensanpham, CHAR_LENGTH(sp.tensp) + 2) = CONCAT(sp.tensp, ' (')
-        SET ct.idsp = sp.idsp`
-  );
-  console.log("✅ Đã thêm cột idsp vào bảng DonHangChiTiet");
-};
-
 db.promise()
   .query("SELECT 1")
   .then(() => {
     console.log(`✅ Đã kết nối MySQL - Database: ${process.env.DB_NAME}`);
-    return ensureOrderDetailProductId();
+    return ensureSchema(db.promise());
   })
   .catch((error) => {
     console.error("❌ Lỗi kết nối hoặc cập nhật MySQL:", error.message);

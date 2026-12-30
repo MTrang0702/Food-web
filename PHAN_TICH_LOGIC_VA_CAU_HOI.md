@@ -23,7 +23,7 @@
 - [B1. Sơ đồ kiến trúc & luồng dữ liệu](#b1-sơ-đồ-kiến-trúc)
 - [B2. Backend — từng file](#b2-backend)
 - [B3. Frontend — từng file](#b3-frontend)
-- [B4. Cơ sở dữ liệu — 9 bảng](#b4-cơ-sở-dữ-liệu)
+- [B4. Cơ sở dữ liệu — 12 bảng](#b4-cơ-sở-dữ-liệu)
 - [B5. Bảng tổng hợp điểm mạnh / hạn chế](#b5-tổng-hợp)
 - [B6. Kịch bản demo an toàn](#b6-kịch-bản-demo)
 
@@ -299,20 +299,22 @@ Khách **không bị mất mạch mua hàng** — chi tiết nhỏ nhưng thể 
 
 ### ❓ Câu 13 ⭐: Số lượng hàng bị trừ vào thời điểm nào?
 
-**Trả lời:** Khi **Admin chuyển đơn sang trạng thái "Đang giao"** — không phải
-lúc đặt hàng.
+**Trả lời:** Ngay **khi khách đặt hàng**, để giữ hàng cho khách. Khách hủy đơn thì
+kho được **cộng trả lại**.
 
 ```
+Đặt hàng ★ TRỪ KHO
+     ↓
 Chờ xác nhận ──Admin──> Đang xử lý ──Admin──> Đang giao ──Khách──> Đã giao
-     │                                            ▲
-     └──Khách hủy──> Đã hủy               ★ TRỪ KHO TẠI ĐÂY
+     │
+     └──Khách hủy──> Đã hủy  ★ TRẢ KHO
 ```
 
-**Vì sao chọn mốc này?** Hàng chỉ bị trừ khi **thực sự xuất kho**. Khách hủy ở
-bước trước thì kho không đổi → **không phải viết logic hoàn kho**.
+Cột `DonHang.da_tru_kho` cho biết đơn đang giữ hàng hay chưa, nhờ đó không bao giờ
+trừ hoặc trả hai lần.
 
-**Trích dẫn:** `updateOrderbyId` trong [`ProductController.js`](Food_Be/api/Controller/ProductController.js) —
-nhánh `if (trangthai === "Đang giao")`.
+**Trích dẫn:** `takeStock`, `returnStock`, `updateOrderbyId` trong
+[`ProductController.js`](Food_Be/api/Controller/ProductController.js).
 
 ---
 
@@ -329,18 +331,21 @@ UPDATE SanPham SET soluong = soluong - ? WHERE idsp = ? AND soluong >= ?
 ```
 
 Lệnh chạy trong transaction có `SELECT ... FOR UPDATE` khóa dòng đơn hàng, nên bấm
-"Giao hàng" hai lần cũng chỉ trừ một lần. Database cũ chưa có cột `idsp` thì
+"Hủy" hai lần cũng chỉ trả kho một lần. Database cũ chưa có cột `idsp` thì
 `Database.js` tự thêm khi khởi động server.
 
 ---
 
 ### ❓ Câu 15: Nếu 2 khách cùng mua món cuối cùng thì sao?
 
-**Trả lời:** Cả hai có thể đặt được, vì lúc đặt server chỉ **kiểm tra** kho chứ chưa
-trừ. Nhưng kho **không bao giờ âm**: khi Admin bấm "Giao hàng", đơn thứ hai bị từ
-chối (409) kèm thông báo món nào thiếu, và mọi thay đổi được rollback.
+**Trả lời:** Chỉ một người mua được. Kiểm tra và trừ kho nằm trong **cùng một lệnh**:
 
-**Hướng phát triển:** giữ hàng ngay lúc đặt và hoàn lại khi khách hủy.
+```sql
+UPDATE SanPham SET soluong = soluong - ? WHERE idsp = ? AND soluong >= ?
+```
+
+MySQL cho hai lệnh vào lần lượt. Người đến sau khớp 0 dòng nên nhận thông báo hết
+hàng (409), và cả đơn được rollback. Kho không bao giờ âm.
 
 ---
 
@@ -407,36 +412,17 @@ kể cả khi đang đăng nhập bình thường.
 
 ---
 
-### ❓ Câu 19: Vì sao API `/getProfile` định danh bằng TÊN mà không dùng ID trong token?
+### ❓ Câu 19: Server biết ai đang xem hồ sơ, đơn hàng bằng cách nào?
 
-> **Câu hỏi sắc. Cần nhận diện đây là lỗ hổng thật.**
-
-**Trả lời:** Đây là **hạn chế thiết kế** kế thừa từ giai đoạn đầu của dự án.
-
-**Ba vấn đề phát sinh:**
-
-1. **Lỗ hổng truy cập ngang (IDOR)** — đã đăng nhập là truyền tên bất kỳ để xem
-   hồ sơ của người khác (riêng đơn hàng đã sửa, lấy theo id trong token)
-2. **Cột `ten` không UNIQUE** — 2 người trùng tên sẽ đọc/ghi đè dữ liệu của nhau
-3. **Thừa 1 truy vấn** — phải `SELECT idnguoidung FROM User WHERE ten = ?` trước
-   mọi thao tác, trong khi id đã nằm sẵn trong token
-
-**Cách sửa (đơn giản, an toàn):**
+**Trả lời:** Bằng `idnguoidung` trong **token**, không nhận tên hay id từ trình duyệt.
 
 ```javascript
-// Trước:
-const { Name } = req.query;
-"... WHERE ten = ?", [Name]
-
-// Sau:
-const { idnguoidung } = req.user;   // lấy từ TOKEN — không thể giả mạo
+const { idnguoidung } = req.user;   // lấy từ TOKEN đã ký, không giả được
 "... WHERE idnguoidung = ?", [idnguoidung]
 ```
 
-**Điểm mạnh cần nêu kèm:** file
-[`UserFeaturesController.js`](Food_Be/api/Controller/UserFeaturesController.js)
-(yêu thích, bình luận) **đã làm ĐÚNG** — luôn dùng `req.user.idnguoidung`.
-Đây là mẫu chuẩn để nhân rộng cho các controller còn lại.
+Nhờ vậy người dùng chỉ xem và sửa được hồ sơ của mình (tránh lỗ hổng IDOR), và hai
+người trùng tên không bị lẫn dữ liệu.
 
 ---
 
@@ -446,7 +432,7 @@ const { idnguoidung } = req.user;   // lấy từ TOKEN — không thể giả m
 `postOrder`, hàm `buildOrderLines`:
 
 1. Lấy `giaban` từ bảng `SanPham`.
-2. Cộng phụ phí size/topping theo `Food_Be/api/menuOptions.js`.
+2. Cộng phụ phí lấy từ bảng `Size`, `Topping`.
 3. So với giá client gửi. Lệch thì trả **409** và báo tên món.
 4. Ghi vào `DonHang` tổng tiền do server tự tính; `tongtien` client gửi bị bỏ qua.
 
@@ -472,18 +458,17 @@ transaction mượn một kết nối riêng.
 
 ### ❓ Câu 22: Dự án chịu được bao nhiêu người dùng đồng thời?
 
-**Trả lời trung thực — 4 điểm giới hạn:**
+**Trả lời trung thực — 3 điểm giới hạn:**
 
 | Điểm nghẽn | Vị trí | Hệ quả |
 |---|---|---|
 | **Tối đa 10 kết nối MySQL** | `Database.js` dùng `createPool` | Quá 10 truy vấn cùng lúc thì phải xếp hàng chờ |
-| **Không phân trang ở API** | `/getProduct`, `/getOrderAdmin` | Trả toàn bộ bảng; 10.000 sản phẩm là nghẽn |
-| **Lọc/phân trang phía client** | `ListProducts`, `AdminProducts` | Tải toàn bộ về trình duyệt rồi mới cắt |
+| **Tìm kiếm bằng `LIKE '%...%'`** | `getProduct` | Không dùng được chỉ mục, chậm khi có hàng chục nghìn món |
 | **Không cache** | Toàn hệ thống | Mọi request đều xuống tận CSDL |
 
 **Kết luận thành thật:** phù hợp cho **đồ án và quy mô cửa hàng nhỏ** (vài trăm
 sản phẩm, vài chục người dùng đồng thời). Muốn mở rộng cần:
-phân trang server-side → chỉ mục CSDL → Redis cache.
+chỉ mục tìm kiếm (FULLTEXT) → Redis cache → nhiều server.
 
 ---
 ---
@@ -624,11 +609,11 @@ app.use("/assets", express.static(uploadDir));
 | `register` | POST `/register` | Kiểm email trùng → hash 10 vòng → INSERT. Vai trò luôn là `Customer` |
 | `getProduct` | GET `/getProduct` | INNER JOIN Type. ⚠️ sản phẩm `idType=NULL` bị ẩn |
 | `getDetailProduct` | GET `/getDetailProduct` | Chỉ trả mô tả; phần còn lại FE lấy từ router state |
-| `getProfile` | GET `/getProfile` | ✅ Liệt kê cột tường minh (không lộ password). ⚠️ tra theo `ten` |
+| `getProfile` | GET `/getProfile` | ✅ Liệt kê cột tường minh (không lộ password). Tra theo id trong token |
 | `updatepassword` | POST `/updatepassword` | **4 tầng callback**: SELECT → compare → hash → UPDATE |
 | `getOrder` | GET `/order/:name` | **3 truy vấn** + ghép bằng `.filter()`. Sinh `?,?,?` cho `IN` |
 | ⭐ `postOrder` | POST `/order` | INSERT DonHang → `Promise.all` INSERT N chi tiết |
-| ⭐ `updateOrderbyId` | PUT `/order/:id` | Đổi trạng thái + **trừ kho khi "Đang giao"** |
+| ⭐ `updateOrderbyId` | PUT `/order/:id` | Đổi trạng thái + **trả kho khi hủy** |
 | ❌ `deleteProduct` | *(không dùng)* | Dead code — `await` trên callback API không có tác dụng |
 
 **Kỹ thuật đáng nêu trong `getOrder`:**
@@ -853,8 +838,8 @@ const newdata = { ...product, ...DetailProduct };
 > **Sửa triệt để:** đổi route thành `/list-products/detail/:idsp`, lấy id từ
 > `useParams()` rồi gọi API lấy đủ dữ liệu.
 
-**Bảng giá size & topping đang hard-code trong file này**, không nằm trong CSDL
-→ đổi giá phải sửa code, Admin không quản lý được.
+**Giá size & topping** lấy từ bảng `Size`, `Topping` qua API `/menu-options`.
+Admin sửa ở trang Size & Topping, server cũng tính tiền theo hai bảng này.
 
 ---
 
@@ -922,14 +907,15 @@ Không có hàm này thì mỗi component phải tự viết logic ghép chuỗi
 
 ### 📄 `src/Pages/Admin/*` — mẫu chung
 
-**Công thức phân trang (dùng ở AdminProducts và AdminNews):**
+**Phân trang ở server (`Food_Be/api/pagination.js`, dùng ở AdminProducts, OrdersManagerment, ListProducts):**
 
-```javascript
-indexOfLast  = currentPage * perPage;
-indexOfFirst = indexOfLast - perPage;
-current      = filteredData.slice(indexOfFirst, indexOfLast);
-soNutTrang   = Math.ceil(filteredData.length / perPage);
+```sql
+SELECT COUNT(*) FROM ... WHERE <bộ lọc>;                      -- tính số trang
+SELECT ... WHERE <bộ lọc> ORDER BY ... LIMIT 8 OFFSET 16;     -- đọc trang 3
 ```
+
+Lọc phải nằm trong SQL, trước khi cắt trang; nếu không chỉ tìm được trong trang
+đang xem. Riêng AdminNews vẫn cắt trang ở trình duyệt.
 
 **Chi tiết quan trọng:** `handleSearch` phải `setCurrentPage(1)` — nếu đang ở
 trang 5 mà gõ từ khóa chỉ còn 2 kết quả, không reset thì bảng sẽ **trống trơn**.
@@ -950,7 +936,7 @@ trang 5 mà gõ từ khóa chỉ còn 2 kết quả, không reset thì bảng s�
 
 ---
 
-## B4. CƠ SỞ DỮ LIỆU — 9 BẢNG
+## B4. CƠ SỞ DỮ LIỆU — 12 BẢNG
 
 ### Bảng gốc (`database.sql`)
 
@@ -971,6 +957,13 @@ trang 5 mà gõ từ khóa chỉ còn 2 kết quả, không reset thì bảng s�
 | 8 | `Favorites` | ⭐ `UNIQUE KEY uq_user_product (idnguoidung, idsp)` — nền tảng cho `INSERT IGNORE` |
 | 9 | `Voucher` | `giamtoida = 0` nghĩa là "không giới hạn" |
 | 10 | `BinhLuan` | Có `KEY idx_binhluan_sp (idsp)` — chỉ mục tăng tốc truy vấn theo sản phẩm |
+
+### Bảng tự tạo khi khởi động backend (`api/schema.js`)
+
+| # | Bảng | Điểm đáng nêu |
+|---|---|---|
+| 11 | `Size` | Tên size và phụ phí, admin sửa được |
+| 12 | `Topping` | Tên topping và phụ phí, admin sửa được |
 
 ### ⚠️ Bẫy quan trọng về ràng buộc khóa ngoại
 
@@ -1017,7 +1010,6 @@ Những sản phẩm ấy BIẾN MẤT khỏi thực đơn khách hàng
 
 | # | Vấn đề | Vị trí | Cách sửa |
 |---|---|---|---|
-| 2 | Định danh bằng `ten` từ client → **xem được dữ liệu người khác** | `getProfile`, `updateProfile`, `updatepassword` | Dùng `req.user.idnguoidung` |
 | 7 | `throw err` trong callback → **sập server** | `getUsers`, `updateUsers`, `deleteUsers` | `return res.status(500)...` |
 
 **Nhóm 2 — Nghiệp vụ**
@@ -1040,7 +1032,6 @@ Những sản phẩm ấy BIẾN MẤT khỏi thực đơn khách hàng
 | 19 | Code trùng lặp (validate SĐT viết 2 lần) | Xóa khối thừa |
 | 20 | `console.log` in **mật khẩu thô** | Xóa hết trước khi nộp |
 | 21 | Dùng `alert()` cho mọi thông báo | Thay bằng toast |
-| 22 | Không phân trang API | Phân trang server-side |
 
 ---
 
@@ -1067,7 +1058,7 @@ cd Food_FE && npm start
 | Bước | Thao tác | Điểm nhấn khi thuyết minh |
 |---|---|---|
 | 1 | Trang chủ → Thực đơn | Sản phẩm gom nhóm theo danh mục (Map giữ thứ tự) |
-| 2 | Gõ tìm kiếm + chọn khoảng giá | Lọc client-side, **phản hồi tức thì không gọi lại server** |
+| 2 | Gõ tìm kiếm + chọn khoảng giá | Lọc và phân trang **ở server**, chờ ngừng gõ 250ms mới gọi API |
 | 3 | Bấm ♡ trên 2 sản phẩm | Badge Navbar tăng ngay — **sức mạnh của Context** |
 | 4 | Vào chi tiết 1 món **(bấm từ danh sách, ĐỪNG F5)** | ⚠️ F5 sẽ trắng trang |
 | 5 | Chọn size L + 2 topping | Giá cập nhật real-time nhờ `useMemo` |
@@ -1084,7 +1075,7 @@ cd Food_FE && npm start
 | 1 | `/adminLogin` **(mở tab ẩn danh)** | ⚠️ Tab thường sẽ mất giỏ hàng ở KB1 |
 | 2 | Dashboard | 6 chỉ số từ **1 API duy nhất**, doanh thu chỉ tính đơn "Đã giao" |
 | 3 | Quản lý đơn → tab "Chờ xác nhận" | Thấy đơn vừa đặt; **tên món kèm size/topping** |
-| 4 | Bấm [Xác nhận] → [Giao hàng] | ⭐ Giải thích **mốc trừ kho**: mở lại sản phẩm để thấy số lượng giảm |
+| 4 | Bấm [Xác nhận] → [Giao hàng] | ⭐ Giải thích kho đã trừ từ lúc khách đặt: mở trang sản phẩm để đối chiếu |
 | 5 | Quản lý sản phẩm → [Sửa] đổi **giá** (không đổi ảnh) | ⭐ **Ảnh vẫn còn** — khoe kỹ thuật SQL động |
 | 6 | Quản lý tài khoản → [Xóa] | Modal xác nhận cho thao tác không hoàn tác |
 

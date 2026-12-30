@@ -14,6 +14,12 @@
 
 require("dotenv").config(); // Phải đặt TRÊN CÙNG: các module require sau đó mới đọc được process.env
 
+// Thiếu khóa ký token thì dừng ngay, không dùng khóa mặc định ai cũng đoán được.
+if (!process.env.JWT_SECRET) {
+  console.error("❌ Thiếu JWT_SECRET. Hãy tạo file Food_Be/.env từ .env.example.");
+  process.exit(1);
+}
+
 let express = require("express");
 const cors = require("cors");
 const bodyParser = require("body-parser");

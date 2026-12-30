@@ -28,7 +28,7 @@ Website bán đồ ngọt (trà sữa, bánh ngọt, đá xay, tráng miệng) x
 FW2/
 ├── Food_Be/                     # BACKEND (Express + MySQL)
 │   ├── Server.js                # Điểm khởi động server (port 3000)
-│   ├── .env                     # Cấu hình DB, JWT, port
+│   ├── .env                     # Cấu hình DB, JWT, port (tự tạo từ .env.example, không đưa lên Git)
 │   ├── database.sql             # Schema gốc
 │   ├── migration_sweet.sql      # Script chuyển data sang đồ ngọt
 │   ├── database_full_export.sql # Bản backup đầy đủ (cấu trúc + data)
@@ -70,6 +70,9 @@ FW2/
 - Node.js, MySQL đang chạy (service), đã import database `foodstore`
 
 ### Bước 1 — Backend
+
+Lần đầu: chép `Food_Be/.env.example` thành `Food_Be/.env`, điền `DB_PASSWORD` và `JWT_SECRET`.
+
 ```bash
 cd Food_Be
 npm install
@@ -102,7 +105,7 @@ mysql -u root -p < Food_Be/database_full_export.sql
 | Khách 05  | customer5@gmail.com    | customer5   | /Login        |
 ---
 
-## 5. Cơ sở dữ liệu — 10 bảng
+## 5. Cơ sở dữ liệu — 12 bảng
 
 | Bảng | Vai trò |
 |------|---------|
@@ -116,6 +119,8 @@ mysql -u root -p < Food_Be/database_full_export.sql
 | `favorites` | Sản phẩm yêu thích theo từng user |
 | `voucher` | Mã giảm giá (SWEET10, NGOT20, TRACHIEU) |
 | `binhluan` | Bình luận & đánh giá sao sản phẩm |
+| `size` | Các size và phụ phí |
+| `topping` | Các topping và phụ phí |
 
 ---
 
@@ -129,7 +134,7 @@ mysql -u root -p < Food_Be/database_full_export.sql
 | **Thực đơn** | Danh sách sản phẩm theo nhóm; **tìm kiếm** theo tên; **lọc** theo danh mục & khoảng giá |
 | **Chi tiết sản phẩm** | Chọn **size** (S/M/L), **topping** (trân châu, kem cheese...), **ghi chú**; giá tự cập nhật theo lựa chọn |
 | **Giỏ hàng** | Thêm/sửa số lượng/xóa; xem tạm tính → thành tiền (khung **mã giảm giá** đang ẩn) |
-| **Đặt hàng** | Nhập thông tin nhận hàng; tạo đơn (cần đăng nhập) |
+| **Đặt hàng** | Nhập thông tin nhận hàng; tạo đơn (cần đăng nhập); kho bị trừ ngay, hủy đơn thì trả lại |
 | **Lịch sử đơn** | Xem các đơn đã đặt và trạng thái |
 | **Yêu thích** | Đánh dấu ♥ sản phẩm; đồng bộ với tài khoản (lưu DB khi đã đăng nhập) |
 | **Bình luận / Đánh giá** | Chấm sao (1–5) + viết nhận xét ở trang chi tiết; xóa bình luận của mình |
@@ -144,7 +149,7 @@ mysql -u root -p < Food_Be/database_full_export.sql
 | **Dashboard** | Thống kê: tổng sản phẩm, khách hàng, đơn hàng, doanh thu; đơn theo trạng thái; đơn gần đây |
 | **Quản lý sản phẩm** | Thêm / sửa / xóa sản phẩm (kèm upload ảnh) — *xem [HUONG_DAN_THEM_SAN_PHAM.md](HUONG_DAN_THEM_SAN_PHAM.md)* |
 | **Quản lý danh mục** | Thêm / sửa / xóa loại sản phẩm |
-| **Quản lý đơn hàng** | Xem tất cả đơn; đổi trạng thái (Chờ xác nhận → Đang xử lý → Đang giao; khách xác nhận Đã giao). Khi "Đang giao" sẽ trừ tồn kho, thiếu hàng thì báo lỗi |
+| **Quản lý đơn hàng** | Xem tất cả đơn; đổi trạng thái (Chờ xác nhận → Đang xử lý → Đang giao; khách xác nhận Đã giao). Lọc theo trạng thái, tìm theo tên, phân trang |
 | **Quản lý tài khoản** | Thêm / sửa / xóa người dùng |
 | **Quản lý tin tức** | Thêm / sửa / xóa bài viết (kèm ảnh) |
 
@@ -167,8 +172,9 @@ mysql -u root -p < Food_Be/database_full_export.sql
 ### Công khai
 | Method | Endpoint | Mô tả |
 |--------|----------|-------|
-| GET | `/getProduct` | Danh sách sản phẩm |
+| GET | `/getProduct?page=&limit=&search=&type=&min=&max=` | Danh sách sản phẩm, có lọc và phân trang |
 | GET | `/getType` | Danh sách danh mục |
+| GET | `/menu-options` | Danh sách size, topping và phụ phí |
 | GET | `/getDetailProduct?idsp=` | Mô tả chi tiết sản phẩm |
 | GET | `/Tintuc` | Danh sách tin tức |
 | GET | `/comments/:idsp` | Bình luận của 1 sản phẩm |
@@ -189,8 +195,9 @@ mysql -u root -p < Food_Be/database_full_export.sql
 | Method | Endpoint | Mô tả |
 |--------|----------|-------|
 | GET | `/stats` | Thống kê dashboard |
-| GET | `/getProductinadmin` | Danh sách SP cho admin |
+| GET | `/getProductinadmin?page=&search=` | Danh sách SP cho admin, có phân trang |
 | POST·PUT·DELETE | `/Product` · `/Product/:idsp` | CRUD sản phẩm |
+| POST·PUT·DELETE | `/sizes` · `/toppings` (`/:id`) | CRUD size, topping |
 | POST·PUT·DELETE | `/Type` · `/Type/:id` | CRUD danh mục |
 | GET·POST·PUT·DELETE | `/users` · `/users/:id` | CRUD tài khoản |
 | POST·PUT·DELETE | `/Tintuc` · `/Tintuc/:id` | CRUD tin tức |

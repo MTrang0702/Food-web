@@ -10,8 +10,12 @@
 - **Chống spam đặt hàng** (kiểm tra ở backend, `ProductController.postOrder`):
   - Hai lần đặt hàng của một tài khoản phải cách nhau ít nhất 60 giây (`ORDER_COOLDOWN_SECONDS`).
   - Mỗi tài khoản có tối đa 3 đơn "Chờ xác nhận" cùng lúc (`MAX_PENDING_ORDERS`).
-- **Trừ kho:** `DonHangChiTiet` có thêm cột `idsp`, kho được trừ theo mã món khi đơn chuyển "Đang giao". Database cũ tự thêm cột khi khởi động backend, không cần chạy SQL.
-- **Giá đơn hàng:** server tự tính lại từ bảng `SanPham` và `Food_Be/api/menuOptions.js`. Đổi giá size/topping thì sửa cả file này và `ProductDetail.jsx`.
+- **Kho:** trừ ngay khi khách đặt, trả lại khi khách hủy. Hai khách tranh ly cuối thì chỉ một người đặt được.
+- **Giá đơn hàng:** server tự tính từ bảng `SanPham`, `Size`, `Topping`. Admin sửa giá size/topping ở trang **Size & Topping**.
+- **Hồ sơ:** xem, sửa hồ sơ và đổi mật khẩu theo id trong token, không theo tên.
+- **Phân trang ở server:** thực đơn, sản phẩm và đơn hàng của admin.
+- **Database cũ:** backend tự thêm cột/bảng mới khi khởi động (`Food_Be/api/schema.js`), không cần chạy SQL.
+- **File `.env`:** không còn trong Git. Chép `Food_Be/.env.example` thành `Food_Be/.env` rồi điền mật khẩu MySQL và `JWT_SECRET`.
 - **Đăng ký:** tài khoản tự đăng ký luôn là Customer.
 - **Trạng thái đơn:** khách chỉ sửa được đơn của mình, và chỉ được đi đúng bước kế tiếp.
 

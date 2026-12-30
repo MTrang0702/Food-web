@@ -1,7 +1,8 @@
 import { productImageUrl } from "../../../Components/Common/imageUrl";
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import axiosInstance from "../../../api/axiosConfig";
 import { useNavigate } from "react-router-dom";
+import Pagination from "../../../Components/Common/Pagination";
 import FieldError from "../../../Components/Common/FieldError";
 
 // ============================================================================
@@ -11,29 +12,26 @@ import FieldError from "../../../Components/Common/FieldError";
 //
 //   Chờ xác nhận ──[Xác nhận]──> Đang xử lý ──[Giao hàng]──> Đang giao
 //                                                                 │
-//                                                    ★ CHÍNH MỐC NÀY TRỪ KHO
-//                                                      (ProductController
-//                                                       .updateOrderbyId)
+//                                                    (kho đã trừ từ lúc khách đặt)
 //   Hai mốc còn lại thuộc về khách: [Huỷ đơn] và [Đã nhận hàng] (Pages/Cart/Orders.jsx)
 //
 // ⭐ NÚT HÀNH ĐỘNG HIỆN CÓ ĐIỀU KIỆN theo `order.trangthai` -> Admin KHÔNG THỂ
 //   bấm nhảy cóc trạng thái từ giao diện. Gọi thẳng API cũng không được:
 //   backend kiểm tra lại bước chuyển và trả 409.
 //
-// ⭐ CÁCH HIỂN THỊ BẰNG TAB (khác Pages/Cart/Orders.jsx vẽ cả 5 nhóm cùng lúc):
-//   `currentStatus` quyết định đang xem nhóm nào; filteredOrders lọc theo
-//   ĐỒNG THỜI 2 điều kiện — đúng trạng thái VÀ khớp từ khóa tên người nhận.
+// ⭐ LỌC + PHÂN TRANG Ở SERVER: đổi tab, từ khóa hoặc trang thì gọi lại
+//   GET /getOrderAdmin?status=...&search=...&page=..., chỉ nhận 10 đơn mỗi lần.
 //
 // ⭐ MẸO GIAO DIỆN: `showDetails` KHÔNG phải dữ liệu từ server mà là cờ do FE
 //   tự thêm vào từng object đơn hàng để nhớ trạng thái mở/đóng bảng chi tiết.
 //
-// ⚠️ order.tennguoinhan có thể null -> .toLowerCase() sẽ ném lỗi và vỡ trang.
-//    Sửa: (order.tennguoinhan || "").toLowerCase()
 // ============================================================================
 
 export default function OrdersManagement() {
   const [currentStatus, setCurrentStatus] = useState("Chờ xác nhận"); // tab đang mở
-  const [orders, setOrders] = useState([]);
+  const [orders, setOrders] = useState([]); // các đơn của trang hiện tại
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [updateError, setUpdateError] = useState(""); // lý do server từ chối (vd: không đủ hàng)
   const navigate = useNavigate();
@@ -43,21 +41,29 @@ export default function OrdersManagement() {
       navigate("/");
     }
   }, [navigate, roleuser]);
-  useEffect(() => {
-    fetchOrders();
-  }, []);
-
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     try {
-      const response = await axiosInstance.get("/getOrderAdmin");
-      setOrders(response.data);
+      const { data } = await axiosInstance.get("/getOrderAdmin", {
+        params: { status: currentStatus, search: searchTerm.trim(), page },
+      });
+      setOrders(data.orders);
+      setTotalPages(data.totalPages);
+      setPage(data.page); // server lùi trang nếu đơn cuối của trang vừa chuyển tab
     } catch (error) {
       console.error("Error fetching orders:", error);
     }
-  };
+  }, [currentStatus, searchTerm, page]);
+
+  // Chờ 250ms sau lần gõ cuối rồi mới tìm, tránh gọi API ở từng phím bấm
+  useEffect(() => {
+    const timer = setTimeout(fetchOrders, 250);
+    return () => clearTimeout(timer);
+  }, [fetchOrders]);
 
   const handleStatusClick = (status) => {
     setCurrentStatus(status);
+    setPage(1);
+    setUpdateError("");
   };
 
   const statuses = [
@@ -81,37 +87,19 @@ export default function OrdersManagement() {
     );
   };
 
-  // Lọc theo ĐỒNG THỜI 2 điều kiện: đúng tab trạng thái VÀ khớp tên người nhận
-  // ⚠️ tennguoinhan null sẽ ném lỗi — xem cảnh báo ở đầu file
-  const filteredOrders = orders.filter(
-    (order) =>
-      order.trangthai === currentStatus &&
-      order.tennguoinhan.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  // ⭐ Gọi CÙNG endpoint PUT /order/:id mà khách hàng dùng.
-  //   Khi newStatus === "Đang giao", backend sẽ chạy thêm nhánh TRỪ TỒN KHO.
-  //   Sau khi đổi, đơn tự biến mất khỏi tab hiện tại và xuất hiện ở tab kế tiếp
-  //   (vì filteredOrders lọc lại theo trạng thái mới).
+  // Gọi CÙNG endpoint PUT /order/:id mà khách hàng dùng, rồi tải lại trang hiện
+  // tại: đơn vừa đổi sẽ rời khỏi tab này và xuất hiện ở tab kế tiếp.
   const updateOrderStatus = async (id, newStatus) => {
     setUpdateError("");
     try {
-      await axiosInstance.put(`/order/${id}`, {
-        trangthai: newStatus,
-      });
-      // Cập nhật trạng thái trong giao diện
-      setOrders(
-        orders.map((order) =>
-          order.iddonhang === id ? { ...order, trangthai: newStatus } : order
-        )
-      );
+      await axiosInstance.put(`/order/${id}`, { trangthai: newStatus });
     } catch (error) {
       console.error("Error updating order status:", error);
       setUpdateError(
         error.response?.data?.error || "Không cập nhật được đơn hàng."
       );
-      fetchOrders(); // đơn có thể đã đổi trạng thái ở nơi khác -> tải lại
     }
+    fetchOrders();
   };
   return (
     <div className="flex-1 bg-white min-h-screen px-8 py-8">
@@ -136,7 +124,10 @@ export default function OrdersManagement() {
             placeholder="Search by recipient name"
             className="px-4 py-2 border-2 border-gray-300 rounded-md w-full mb-3 transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setPage(1);
+            }}
           />
         </div>
         <div className="overflow-x-auto">
@@ -170,7 +161,7 @@ export default function OrdersManagement() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
-              {filteredOrders.map((order) => (
+              {orders.map((order) => (
                 <tr key={order.iddonhang}>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {order.iddonhang}
@@ -226,8 +217,9 @@ export default function OrdersManagement() {
             </tbody>
           </table>
         </div>
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
         <div className="mt-4">
-          {filteredOrders.map(
+          {orders.map(
             (order) =>
               order.showDetails && (
                 <div key={order.iddonhang} className="mt-4">

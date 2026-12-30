@@ -74,14 +74,10 @@ export default function Profile() {
   const [showOldPassword, setShowOldPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
 
-  const Name = localStorage.getItem("Name");
-
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await axiosInstance.get(`/getProfile`, {
-          params: { Name: Name },
-        });
+        const response = await axiosInstance.get("/getProfile");
         setdataprofile(response.data[0]);
       } catch (err) {
         setError(err);
@@ -89,7 +85,7 @@ export default function Profile() {
     };
 
     fetchData();
-  }, [Name]);
+  }, []);
 
   // ⭐ ÉP HOÀN THIỆN HỒ SƠ: thiếu bất kỳ trường nào -> tự bật modal cập nhật.
   // Effect này phụ thuộc [dataprofile] nên chỉ chạy SAU KHI API trả dữ liệu về.
@@ -150,12 +146,7 @@ export default function Profile() {
     if (hasErrors(newErrors)) return;
 
     try {
-      const Name = localStorage.getItem("Name");
-
-      await axiosInstance.post("/updateProfile", {
-        formData,
-        Name,
-      });
+      await axiosInstance.post("/updateProfile", { formData });
 
       // Cập nhật lạc quan: trộn dữ liệu vừa nhập vào state hiện có, không gọi
       // lại /getProfile -> thông tin trên trang đổi ngay lập tức.
@@ -201,8 +192,7 @@ export default function Profile() {
     if (hasErrors(newErrors)) return;
 
     try {
-      const Name = localStorage.getItem("Name");
-      await axiosInstance.post("/updatepassword", { Name, oldPassword, newPassword });
+      await axiosInstance.post("/updatepassword", { oldPassword, newPassword });
       setmmodalUpdatePassword(false);
     } catch (err) {
       setError(
@@ -231,7 +221,7 @@ export default function Profile() {
                 </div>
                 <div className="text-center mt-6">
                   <h3 className="text-4xl font-semibold leading-normal mb-6 text-gray-800">
-                    {Name}
+                    {dataprofile?.ten}
                   </h3>
                   <div className="max-w-md mx-auto flex flex-col divide-y divide-gray-200 text-left">
                     <div className="flex items-center py-3 text-gray-700">
