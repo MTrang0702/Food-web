@@ -128,7 +128,7 @@ mysql -u root -p < Food_Be/database_full_export.sql
 | **Trang chủ** | Banner, danh mục, sản phẩm nổi bật, tin tức, app thành viên |
 | **Thực đơn** | Danh sách sản phẩm theo nhóm; **tìm kiếm** theo tên; **lọc** theo danh mục & khoảng giá |
 | **Chi tiết sản phẩm** | Chọn **size** (S/M/L), **topping** (trân châu, kem cheese...), **ghi chú**; giá tự cập nhật theo lựa chọn |
-| **Giỏ hàng** | Thêm/sửa số lượng/xóa; áp **mã giảm giá**; xem tạm tính → giảm → thành tiền |
+| **Giỏ hàng** | Thêm/sửa số lượng/xóa; xem tạm tính → thành tiền (khung **mã giảm giá** đang ẩn) |
 | **Đặt hàng** | Nhập thông tin nhận hàng; tạo đơn (cần đăng nhập) |
 | **Lịch sử đơn** | Xem các đơn đã đặt và trạng thái |
 | **Yêu thích** | Đánh dấu ♥ sản phẩm; đồng bộ với tài khoản (lưu DB khi đã đăng nhập) |

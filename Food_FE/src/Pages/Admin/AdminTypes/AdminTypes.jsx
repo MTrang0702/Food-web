@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../../../api/axiosConfig";
 import { useNavigate } from "react-router-dom";
+import FieldError from "../../../Components/Common/FieldError";
+import { validateRequired } from "../../../utils/validate";
 
 // ============================================================================
 // AdminTypes.jsx — QUẢN LÝ LOẠI SẢN PHẨM (danh mục thực đơn)
@@ -26,6 +28,8 @@ const AdminTypes = () => {
   const [types, setTypes] = useState([]);
   const [newType, setNewType] = useState(""); // ô nhập thêm loại mới
   const [editType, setEditType] = useState(null); // dòng đang được sửa tại chỗ
+  const [newTypeError, setNewTypeError] = useState(""); // lỗi dưới ô thêm mới
+  const [editTypeError, setEditTypeError] = useState(""); // lỗi dưới ô đang sửa
   const navigate = useNavigate();
   const roleuser = localStorage.getItem("role");
   useEffect(() => {
@@ -47,17 +51,16 @@ const AdminTypes = () => {
   };
 
   const handleAddType = async () => {
-    if (!newType.trim()) {
-      alert("Vui lòng nhập tên loại đồ ăn.");
-      return;
-    }  
+    const message = validateRequired(newType, "Vui lòng nhập tên loại đồ ăn.");
+    setNewTypeError(message);
+    if (message) return;
     try {
       await axiosInstance.post("/Type", { type_name: newType });
       setNewType("");
       fetchData();
     } catch (error) {
       console.error("Error adding type:", error);
-      alert(error.response?.data?.error || "Thêm loại đồ ăn thất bại.");
+      setNewTypeError(error.response?.data?.error || "Thêm loại đồ ăn thất bại.");
     }
   };
 
@@ -79,13 +82,16 @@ const AdminTypes = () => {
 
   const handleEditType = (type) => {
     setEditType(type);
+    setEditTypeError("");
   };
 
   const handleUpdateType = async () => {
-    if (!editType.type_name.trim()) {
-      alert("Tên loại đồ ăn không được để trống.");
-      return;
-    }  
+    const message = validateRequired(
+      editType.type_name,
+      "Tên loại đồ ăn không được để trống."
+    );
+    setEditTypeError(message);
+    if (message) return;
     try {
       await axiosInstance.put(`/Type/${editType.idType}`, {
         type_name: editType.type_name,
@@ -94,16 +100,21 @@ const AdminTypes = () => {
       fetchData();
     } catch (error) {
       console.error("Error updating type:", error);
-      alert(error.response?.data?.error || "Cập nhật loại đồ ăn thất bại.");
+      setEditTypeError(
+        error.response?.data?.error || "Cập nhật loại đồ ăn thất bại."
+      );
     }
   };
   return (
     <div className="bg-white min-h-screen px-8 py-8">
-      <div className="flex items-center space-x-2 mb-3">
+      <div className="flex items-center space-x-2">
         <input
           type="text"
           value={newType}
-          onChange={(e) => setNewType(e.target.value)}
+          onChange={(e) => {
+            setNewType(e.target.value);
+            setNewTypeError("");
+          }}
           placeholder="Nhập loại mới"
           className="px-4 py-1.5 border-2 border-gray-300 rounded-md w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
         />
@@ -113,6 +124,9 @@ const AdminTypes = () => {
         >
           Thêm
         </button>
+      </div>
+      <div className="mb-3">
+        <FieldError message={newTypeError} />
       </div>
       <div className="overflow-x-auto mb-4">
         <table className="min-w-full bg-white border border-gray-300 rounded-md">
@@ -137,14 +151,18 @@ const AdminTypes = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                   {editType && editType.idType === type.idType ? (
-                    <input
-                      type="text"
-                      value={editType.type_name}
-                      onChange={(e) =>
-                        setEditType({ ...editType, type_name: e.target.value })
-                      }
-                      className="px-4 py-2 border rounded-md focus:outline-none focus:ring focus:border-blue-300"
-                    />
+                    <>
+                      <input
+                        type="text"
+                        value={editType.type_name}
+                        onChange={(e) => {
+                          setEditType({ ...editType, type_name: e.target.value });
+                          setEditTypeError("");
+                        }}
+                        className="px-4 py-2 border rounded-md focus:outline-none focus:ring focus:border-blue-300"
+                      />
+                      <FieldError message={editTypeError} />
+                    </>
                   ) : (
                     type.type_name
                   )}

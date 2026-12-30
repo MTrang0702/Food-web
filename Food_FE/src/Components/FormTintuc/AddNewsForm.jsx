@@ -1,5 +1,7 @@
 import axiosInstance from "../../api/axiosConfig";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import FieldError from "../Common/FieldError";
+import { hasErrors, validateNews } from "../../utils/validate";
 
 const AddNewsForm = ({ setNews, setFilteredNews, onUpdate }) => {
   const [newNews, setNewNews] = useState({
@@ -9,12 +11,15 @@ const AddNewsForm = ({ setNews, setFilteredNews, onUpdate }) => {
     hinhanh: null,
   });
 
+  const [errors, setErrors] = useState({}); // lỗi của từng ô, hiển thị dưới ô đó
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setNewNews({
       ...newNews,
       [name]: value,
     });
+    setErrors({ ...errors, [name]: "" });
   };
 
   const handleFileChange = (e) => {
@@ -22,22 +27,15 @@ const AddNewsForm = ({ setNews, setFilteredNews, onUpdate }) => {
       ...newNews,
       hinhanh: e.target.files[0],
     });
+    setErrors({ ...errors, hinhanh: "" });
   };
 
   const handleSubmitAdd = async (e) => {
     e.preventDefault();
-    if (!newNews.name.trim()) {
-    alert("Vui lòng nhập tên tin tức.");
-    return;
-    }
-    if (!newNews.day || !newNews.hour) {
-    alert("Vui lòng chọn đầy đủ ngày và giờ.");
-    return;
-    }
-    if (!newNews.hinhanh) {
-    alert("Vui lòng chọn ảnh cho tin tức.");
-    return;
-    }
+    const newErrors = validateNews(newNews, { requireImage: true });
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
+
     const formData = new FormData();
     formData.append("name", newNews.name);
     formData.append("day", newNews.day);
@@ -64,7 +62,7 @@ const AddNewsForm = ({ setNews, setFilteredNews, onUpdate }) => {
     <div className="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-gray-800 bg-opacity-50">
       <div className="bg-white p-8 rounded-md shadow-md w-full md:w-4/5 lg:w-3/4 xl:w-2/3">
         <h2 className="text-lg font-medium mb-4">Thêm tin tức mới</h2>
-        <form onSubmit={handleSubmitAdd}>
+        <form onSubmit={handleSubmitAdd} noValidate>
           <div className="mb-4">
             <label
               htmlFor="addName"
@@ -79,8 +77,8 @@ const AddNewsForm = ({ setNews, setFilteredNews, onUpdate }) => {
               value={newNews.name}
               onChange={handleInputChange}
               className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:border-blue-400"
-              required
             />
+            <FieldError message={errors.name} />
           </div>
           <div className="mb-4">
             <label
@@ -96,8 +94,8 @@ const AddNewsForm = ({ setNews, setFilteredNews, onUpdate }) => {
               value={newNews.day}
               onChange={handleInputChange}
               className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:border-blue-400"
-              required
             />
+            <FieldError message={errors.day} />
           </div>
           <div className="mb-4">
             <label
@@ -113,8 +111,8 @@ const AddNewsForm = ({ setNews, setFilteredNews, onUpdate }) => {
               value={newNews.hour}
               onChange={handleInputChange}
               className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:border-blue-400"
-              required
             />
+            <FieldError message={errors.hour} />
           </div>
           <div className="mb-4">
             <label
@@ -130,8 +128,8 @@ const AddNewsForm = ({ setNews, setFilteredNews, onUpdate }) => {
               onChange={handleFileChange}
               className="w-full px-3 py-2 rounded-md border border-gray-300 focus:outline-none focus:border-blue-400"
               accept="image/*"
-              required
             />
+            <FieldError message={errors.hinhanh} />
           </div>
           <div className="flex justify-end">
             <button

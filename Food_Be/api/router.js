@@ -176,9 +176,7 @@ module.exports = function (app) {
   app
     .route("/order/:iddonhang")
     .put(requireAuth, ProductsController.updateOrderbyId);
-  // ⚠️ Tương tự: GET /order/:name nhận TÊN từ URL chứ không lấy từ token
-  //    => đăng nhập bất kỳ rồi gọi /order/Admin là xem được đơn của người khác.
-  //    Cách sửa đúng: bỏ tham số :name, dùng req.user.idnguoidung.
+  // Trả về đơn của người đang đăng nhập (theo token), bỏ qua giá trị :name.
   app.route("/order/:name").get(requireAuth, ProductsController.getOrder);
   app.route("/loginAdmin").post(AdminController.LoginAdmin);
 

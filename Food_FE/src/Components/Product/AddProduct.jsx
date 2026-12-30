@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import axiosInstance from "../../api/axiosConfig";
+import FieldError from "../Common/FieldError";
+import { hasErrors, validateProduct } from "../../utils/validate";
 
 // ============================================================================
 // AddProduct.jsx — MODAL THÊM SẢN PHẨM MỚI (Admin)
@@ -18,7 +20,7 @@ import axiosInstance from "../../api/axiosConfig";
 //      sẽ thiếu chuỗi `boundary` và server không parse được. Ở đây code không
 //      đặt gì cả → đúng.
 //
-// ⭐ BỐN TẦNG VALIDATE trước khi gửi (handleSubmit):
+// ⭐ BỐN TẦNG VALIDATE trước khi gửi (validateProduct, lỗi hiện dưới từng ô):
 //   ① Tên sản phẩm không được rỗng
 //   ② Số lượng phải là SỐ NGUYÊN ≥ 0  (Number.isInteger chặn cả "5.5")
 //   ③ Giá bán phải > 0                 (không cho món giá 0đ hoặc âm)
@@ -27,8 +29,6 @@ import axiosInstance from "../../api/axiosConfig";
 //      được sản phẩm giá âm vào CSDL. Nên bổ sung validate ở createProduct.
 //
 // ⚠️ `instanceof File` đảm bảo chỉ append khi thực sự có file, tránh gửi chuỗi rỗng.
-// ⚠️ Nút [Hủy] thiếu type="button" -> mặc định là submit, bấm Hủy sẽ kích hoạt
-//    luôn cả form. (UpdateProduct.jsx đã ghi đúng type="button".)
 // ============================================================================
 
 export default function AddProduct({ close }) {
@@ -41,6 +41,7 @@ export default function AddProduct({ close }) {
     thuonghieu: "",
     hinhanh: null,
   });
+  const [errors, setErrors] = useState({}); // lỗi của từng ô, hiển thị dưới ô đó
   const [Type, setType] = useState();
   const [typeOpen, setTypeOpen] = useState(false);
   const typeRef = useRef(null);
@@ -63,10 +64,12 @@ export default function AddProduct({ close }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setProduct({ ...product, [name]: value });
+    setErrors({ ...errors, [name]: "" });
   };
 
   const handleFileChange = (e) => {
     setProduct({ ...product, hinhanh: e.target.files[0] });
+    setErrors({ ...errors, hinhanh: "" });
   };
 
   const fetchData = async () => {
@@ -83,27 +86,9 @@ export default function AddProduct({ close }) {
   }, []);
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!product.tensp.trim()) {
-    alert("Vui lòng nhập tên sản phẩm.");
-    return;
-    }
-
-    const soluongNumber = Number(product.soluong);
-    if (product.soluong === "" || !Number.isInteger(soluongNumber) || soluongNumber < 0) {
-    alert("Số lượng phải là số nguyên và không được âm.");
-    return;
-    }
-
-    const giabanNumber = Number(product.giaban);
-    if (product.giaban === "" || isNaN(giabanNumber) || giabanNumber <= 0) {
-    alert("Giá bán phải là số lớn hơn 0.");
-    return;
-    }
-
-    if (!product.hinhanh) {
-    alert("Vui lòng chọn ảnh cho sản phẩm.");
-    return;
-    }
+    const newErrors = validateProduct(product, { requireImage: true });
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
 
     const formData = new FormData();
     formData.append("tensp", product.tensp);
@@ -130,25 +115,31 @@ export default function AddProduct({ close }) {
   };
   return (
     <div className="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-gray-800 bg-opacity-50">
-      <div className="bg-white p-8 rounded-md shadow-md w-full md:w-4/5 lg:w-3/4 xl:w-2/3">
+      <div className="bg-white p-8 rounded-md shadow-md w-full md:w-4/5 lg:w-3/4 xl:w-2/3 max-h-[90vh] overflow-y-auto">
         <h2 className="text-lg font-medium mb-4">Thêm Sản phẩm mới</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="text"
-            name="tensp"
-            placeholder="Tên sản phẩm"
-            value={product.tensp}
-            onChange={handleChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
-          />
-          <input
-            type="number"
-            name="soluong"
-            placeholder="Số lượng"
-            value={product.soluong}
-            onChange={handleChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
-          />
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <div>
+            <input
+              type="text"
+              name="tensp"
+              placeholder="Tên sản phẩm"
+              value={product.tensp}
+              onChange={handleChange}
+              className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
+            />
+            <FieldError message={errors.tensp} />
+          </div>
+          <div>
+            <input
+              type="number"
+              name="soluong"
+              placeholder="Số lượng"
+              value={product.soluong}
+              onChange={handleChange}
+              className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
+            />
+            <FieldError message={errors.soluong} />
+          </div>
           {/* Dropdown loại sản phẩm tùy chỉnh để kiểm soát màu khi di chuột */}
           <div ref={typeRef} className="relative">
             <button
@@ -184,6 +175,7 @@ export default function AddProduct({ close }) {
                         type="button"
                         onClick={() => {
                           setProduct({ ...product, idType: String(item.idType) });
+                          setErrors({ ...errors, idType: "" });
                           setTypeOpen(false);
                         }}
                         className="w-full text-left px-3 py-2 bg-white text-gray-800 transition-colors hover:bg-[#F2E7D6]"
@@ -194,15 +186,19 @@ export default function AddProduct({ close }) {
                   ))}
               </ul>
             )}
+            <FieldError message={errors.idType} />
           </div>
-          <input
-            type="number"
-            name="giaban"
-            placeholder="Giá bán"
-            value={product.giaban}
-            onChange={handleChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
-          />
+          <div>
+            <input
+              type="number"
+              name="giaban"
+              placeholder="Giá bán"
+              value={product.giaban}
+              onChange={handleChange}
+              className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
+            />
+            <FieldError message={errors.giaban} />
+          </div>
           <textarea
             name="motasanpham"
             placeholder="Mô tả sản phẩm"
@@ -218,12 +214,15 @@ export default function AddProduct({ close }) {
             onChange={handleChange}
             className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
           />
-          <input
-            type="file"
-            name="hinhanh"
-            onChange={handleFileChange}
-            className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
-          />
+          <div>
+            <input
+              type="file"
+              name="hinhanh"
+              onChange={handleFileChange}
+              className="border border-gray-300 rounded-md px-3 py-2 w-full transition-colors hover:border-orange-600 focus:border-orange-600 focus:outline-none"
+            />
+            <FieldError message={errors.hinhanh} />
+          </div>
           <button
             type="submit"
             className="bg-orange-600 text-white px-4 py-2 rounded-md font-bold shadow-md transition-colors hover:bg-orange-700"
@@ -231,6 +230,7 @@ export default function AddProduct({ close }) {
             Thêm sản phẩm
           </button>{" "}
           <button
+            type="button"
             className="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-md transition-colors hover:bg-gray-100"
             onClick={close}
           >

@@ -1,12 +1,32 @@
 import React, { useState } from "react";
+import FieldError from "../../Components/Common/FieldError";
+import {
+  collectErrors,
+  hasErrors,
+  validateEmail,
+  validateRequired,
+} from "../../utils/validate";
 
 export default function Contact() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
 
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const onChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    setErrors({ ...errors, [e.target.name]: "" });
+  };
   const onSubmit = (e) => {
     e.preventDefault();
+    setSent(false);
+    const newErrors = collectErrors({
+      name: validateRequired(form.name, "Vui lòng nhập họ và tên."),
+      email: validateEmail(form.email),
+      message: validateRequired(form.message, "Vui lòng nhập nội dung."),
+    });
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
+
     // Lưu ý: gắn API khi backend có endpoint /contact. Hiện tại lưu tạm localStorage.
     const list = JSON.parse(localStorage.getItem("contactMessages") || "[]");
     list.push({ ...form, at: new Date().toISOString() });
@@ -69,23 +89,25 @@ export default function Contact() {
           </div>
 
           {/* Form */}
-          <form onSubmit={onSubmit} className="hl-card p-6 space-y-4">
+          <form onSubmit={onSubmit} noValidate className="hl-card p-6 space-y-4">
             <h2 className="font-display text-2xl font-bold text-mintra-brown">Gửi tin nhắn cho chúng tôi</h2>
 
             <div className="grid sm:grid-cols-2 gap-4">
               <label className="block">
                 <span className="text-xs font-semibold text-mintra-brown">Họ và tên *</span>
                 <input
-                  required name="name" value={form.name} onChange={onChange}
+                  name="name" value={form.name} onChange={onChange}
                   className="hl-input mt-1" placeholder="Nguyễn Văn A"
                 />
+                <FieldError message={errors.name} />
               </label>
               <label className="block">
                 <span className="text-xs font-semibold text-mintra-brown">Email *</span>
                 <input
-                  required type="email" name="email" value={form.email} onChange={onChange}
+                  type="email" name="email" value={form.email} onChange={onChange}
                   className="hl-input mt-1" placeholder="email@example.com"
                 />
+                <FieldError message={errors.email} />
               </label>
             </div>
 
@@ -100,9 +122,10 @@ export default function Contact() {
             <label className="block">
               <span className="text-xs font-semibold text-mintra-brown">Nội dung *</span>
               <textarea
-                required rows={5} name="message" value={form.message} onChange={onChange}
+                rows={5} name="message" value={form.message} onChange={onChange}
                 className="hl-input mt-1 rounded-2xl" placeholder="Nhập nội dung..."
               />
+              <FieldError message={errors.message} />
             </label>
 
             <button type="submit" className="hl-btn-primary hl-btn-lg">

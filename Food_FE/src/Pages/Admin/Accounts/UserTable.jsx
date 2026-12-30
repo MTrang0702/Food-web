@@ -19,12 +19,7 @@ import { formatDate } from "../../../Components/Common/finance";
 //   Đây là cách làm ĐÚNG cho thao tác không thể hoàn tác.
 //   ⚠️ Đối chiếu: AdminProducts.jsx xóa thẳng không hỏi -> nên thống nhất lại.
 //
-// ⚠️ HAI VẤN ĐỀ BẢO MẬT KẾ THỪA TỪ BACKEND (xem AdminController):
-//   (a) GET /users dùng SELECT * -> hash mật khẩu của MỌI người dùng bị trả về
-//       trình duyệt và UserForm nạp sẵn vào ô password.
-//   (b) PUT /users/:id KHÔNG hash lại mật khẩu -> nếu admin gõ mật khẩu mới,
-//       DB lưu chuỗi THÔ và người dùng đó không đăng nhập được nữa.
-//   => Khi demo phần "sửa tài khoản", nên tránh thay đổi ô mật khẩu.
+// Khi SỬA, ô mật khẩu để trống = giữ mật khẩu cũ; có nhập thì backend hash lại.
 // ============================================================================
 
 const UserTable = () => {
@@ -60,19 +55,16 @@ const UserTable = () => {
   };
 
   // ⭐ Điểm rẽ nhánh THÊM / SỬA — xem giải thích ở đầu file
+  // Không bắt lỗi ở đây: để UserForm nhận và hiển thị dưới ô tương ứng
   const handleFormSubmit = async (formData) => {
-    try {
-      if (editingUser) {
-        await axiosInstance.put(`/users/${editingUser.idnguoidung}`, formData); // SỬA
-      } else {
-        await axiosInstance.post("/users", formData); // THÊM MỚI
-      }
-      fetchUsers(); // tải lại danh sách để bảng khớp với CSDL
-      setIsFormOpen(false);
-      setEditingUser(null);
-    } catch (err) {
-      console.log(err);
+    if (editingUser) {
+      await axiosInstance.put(`/users/${editingUser.idnguoidung}`, formData); // SỬA
+    } else {
+      await axiosInstance.post("/users", formData); // THÊM MỚI
     }
+    fetchUsers(); // tải lại danh sách để bảng khớp với CSDL
+    setIsFormOpen(false);
+    setEditingUser(null);
   };
 
   const openEditForm = (user) => {

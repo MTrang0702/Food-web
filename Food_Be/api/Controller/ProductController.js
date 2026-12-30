@@ -36,6 +36,18 @@ const isValidPassword = (pw) =>
   /[a-zA-Z]/.test(pw) &&
   /[0-9]/.test(pw);
 
+// --- QUY TẮC CHỐNG SPAM ĐẶT HÀNG (kiểm tra trong postOrder) -----------------
+// 1. Hai lần đặt hàng của cùng một tài khoản phải cách nhau tối thiểu 60 giây.
+// 2. Mỗi tài khoản có tối đa 3 đơn "Chờ xác nhận" cùng lúc; muốn đặt thêm thì
+//    đợi cửa hàng xác nhận hoặc hủy bớt đơn cũ.
+// Vi phạm -> trả 429 (Too Many Requests).
+const ORDER_COOLDOWN_SECONDS = 60;
+const MAX_PENDING_ORDERS = 3;
+const PENDING_STATUS = "Chờ xác nhận";
+// Tài khoản đang có một request đặt hàng chưa xử lý xong. Chặn trường hợp gửi
+// nhiều request CÙNG LÚC: tất cả đều đọc DB trước khi đơn đầu tiên được ghi.
+const orderingUsers = new Set();
+
 module.exports = {
   // ==========================================================================
   // [A1] ĐĂNG NHẬP — POST /login
@@ -379,7 +391,7 @@ module.exports = {
   // [C1] XEM ĐƠN HÀNG CỦA TÔI — GET /order/:name   (requireAuth)
   // --------------------------------------------------------------------------
   // Đây là bài toán kinh điển "N+1 query", ở đây giải bằng 3 truy vấn:
-  //   1. SELECT idnguoidung FROM User WHERE ten = ?        (tên -> id)
+  //   1. SELECT idnguoidung FROM User WHERE idnguoidung = ? (id lấy từ token)
   //   2. SELECT * FROM DonHang WHERE idnguoidung = ?       (lấy các đơn)
   //   3. SELECT * FROM DonHangChiTiet WHERE iddonhang IN (?,?,?)  <- gom 1 lần
   //      rồi dùng .filter() trong JavaScript để ghép detail vào từng đơn.
@@ -389,14 +401,13 @@ module.exports = {
   //   Đây là cách LÀM ĐÚNG — nếu nối trực tiếp id vào chuỗi SQL sẽ hở SQL Injection.
   //
   // ⚠️ Nếu orderIds rỗng thì trả mảng [] luôn, vì `IN ()` là cú pháp SQL lỗi.
-  // ⚠️ Bảo mật: xem lại ghi chú ở router.js — :name lấy từ URL nên xem được đơn người khác.
+  // Tham số :name trên URL chỉ còn để tương thích, không dùng để tra cứu nữa.
   // ==========================================================================
   getOrder: (req, res) => {
-    const { name } = req.params;
-    // Tìm idnguoidung từ bảng User dựa vào tên người dùng (name)
+    // Lấy theo id trong token để khớp với postOrder (đơn cũng được ghi theo id này)
     db.execute(
-      "SELECT idnguoidung FROM User WHERE ten = ?",
-      [name],
+      "SELECT idnguoidung FROM User WHERE idnguoidung = ?",
+      [req.user.idnguoidung],
       (err, userRows) => {
         if (err) {
           console.error("Error finding user:", err);
@@ -463,8 +474,8 @@ module.exports = {
   //
   //   Cart.jsx (FE)                          postOrder (BE)
   //   ─────────────                          ──────────────
-  //   gom cart từ CartContext         →      ① validate SĐT /^0\d{9}$/
-  //   tính tongtien - voucher.giam    →      ② tên -> idnguoidung
+  //   gom cart từ CartContext         →      ① validate thông tin nhận hàng
+  //   tính tongtien                   →      ② kiểm tra quy tắc chống spam (429)
   //   nhập địa chỉ/tên/SĐT người nhận →      ③ INSERT DonHang (1 dòng)
   //   POST /order                     →      ④ INSERT DonHangChiTiet (N dòng)
   //   clearCart() + chuyển /Orders    ←      ⑤ trả 200
@@ -487,14 +498,24 @@ module.exports = {
   postOrder: async (req, res) => {
     const {
       cart,
-      name,
       solongsanpham,
       tongtien,
-      trangthai,
       diachinhan,
       tennguoinhan,
       sdtnguoinhan,
     } = req.body;
+    // Lấy từ token, KHÔNG lấy tên do client gửi: nếu không, chỉ cần đổi tên
+    // trong request là né được quy tắc chống spam.
+    const { idnguoidung } = req.user;
+
+    if (!Array.isArray(cart) || cart.length === 0) {
+      return res.status(400).json({ error: "Giỏ hàng đang trống." });
+    }
+    if (!String(diachinhan || "").trim() || !String(tennguoinhan || "").trim()) {
+      return res
+        .status(400)
+        .json({ error: "Bạn cần nhập đầy đủ thông tin nhận hàng." });
+    }
 
     // Kiểm tra số điện thoại ở phía server: bắt đầu bằng số 0 và đủ 10 chữ số
     // (dùng đúng điều kiện như form đặt hàng ở frontend)
@@ -505,23 +526,51 @@ module.exports = {
       });
     }
 
-    // Tìm idnguoidung từ bảng User dựa vào tên người dùng (name)
+    if (orderingUsers.has(idnguoidung)) {
+      return res.status(429).json({
+        error: "Đơn hàng trước của bạn đang được xử lý, vui lòng đợi giây lát.",
+      });
+    }
+    orderingUsers.add(idnguoidung);
+    // "close" luôn được phát dù thành công, lỗi hay client ngắt kết nối
+    res.on("close", () => orderingUsers.delete(idnguoidung));
+
+    // Tính thời gian bằng đồng hồ của MySQL để không lệch múi giờ với Node.
+    // LEFT JOIN để phân biệt "chưa có đơn nào" với "tài khoản không còn tồn tại".
     db.execute(
-      "SELECT idnguoidung FROM User WHERE ten = ?",
-      [name],
-      (err, userRows) => {
+      `SELECT u.idnguoidung,
+              COALESCE(SUM(dh.trangthai = ?), 0) AS sodoncho,
+              TIMESTAMPDIFF(SECOND, MAX(dh.created_at), NOW()) AS sogiay
+       FROM User u
+       LEFT JOIN DonHang dh ON dh.idnguoidung = u.idnguoidung
+       WHERE u.idnguoidung = ?
+       GROUP BY u.idnguoidung`,
+      [PENDING_STATUS, idnguoidung],
+      (err, rows) => {
         if (err) {
-          console.error("Error finding user:", err);
+          console.error("Error checking order limits:", err);
           return res
             .status(500)
-            .json({ error: "Đã xảy ra lỗi khi tìm người dùng" });
+            .json({ error: "Đã xảy ra lỗi khi kiểm tra đơn hàng" });
         }
 
-        if (userRows.length === 0) {
+        if (rows.length === 0) {
           return res.status(404).json({ error: "Không tìm thấy người dùng" });
         }
 
-        const idnguoidung = userRows[0].idnguoidung;
+        const { sodoncho, sogiay } = rows[0];
+        if (Number(sodoncho) >= MAX_PENDING_ORDERS) {
+          return res.status(429).json({
+            error: `Bạn đang có ${sodoncho} đơn chờ xác nhận (tối đa ${MAX_PENDING_ORDERS}). Vui lòng đợi cửa hàng xác nhận hoặc hủy bớt đơn trước khi đặt thêm.`,
+          });
+        }
+        if (sogiay !== null && sogiay < ORDER_COOLDOWN_SECONDS) {
+          return res.status(429).json({
+            error: `Bạn vừa đặt hàng, vui lòng đợi ${
+              ORDER_COOLDOWN_SECONDS - sogiay
+            } giây nữa rồi đặt tiếp.`,
+          });
+        }
 
         // Thêm đơn hàng vào bảng DonHang
         db.execute(
@@ -530,7 +579,7 @@ module.exports = {
             idnguoidung,
             solongsanpham,
             tongtien,
-            trangthai,
+            PENDING_STATUS, // server tự đặt, không nhận trạng thái từ client
             diachinhan,
             tennguoinhan,
             sdtnguoinhan,

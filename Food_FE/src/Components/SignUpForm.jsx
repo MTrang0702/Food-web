@@ -1,5 +1,13 @@
 import axiosInstance from "../api/axiosConfig";
 import React, { useState } from "react";
+import FieldError from "./Common/FieldError";
+import {
+  collectErrors,
+  hasErrors,
+  validateEmail,
+  validatePassword,
+  validateRequired,
+} from "../utils/validate";
 
 // ============================================================================
 // SignUpForm.jsx — FORM ĐĂNG KÝ TÀI KHOẢN
@@ -12,8 +20,7 @@ import React, { useState } from "react";
 //     TẦNG BE (isValidPassword trong ProductController) : CHỐT CHẶN THẬT,
 //              vì người dùng có thể tắt JS hoặc gọi API bằng Postman
 //   Quy tắc phải GIỐNG HỆT nhau ở cả 2 nơi: ≥ 8 ký tự, có ít nhất 1 chữ và 1 số.
-//   (Cùng quy tắc này còn được lặp lần thứ 3 ở Pages/Profile/Profile.jsx khi đổi
-//    mật khẩu — nếu sau này muốn siết quy tắc thì phải sửa đủ CẢ BA CHỖ.)
+//   (Phía FE quy tắc nằm ở utils/validate.js, dùng chung với Profile và UserForm.)
 //
 // ⭐ CƠ CHẾ LẬT FORM: LoginPage.jsx giữ state `isLogin`, truyền hàm setIsLogin
 //    xuống cả 2 component con để chúng gọi ngược lên đổi form. Đây là mẫu
@@ -29,27 +36,21 @@ const SignUpForm = ({ setIsLogin }) => {
   const [registerEmail, setRegisterEmail] = useState("");
   const [registerPassword, setRegisterPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false); // bật/tắt hiện mật khẩu
-  const [error, setError] = useState(""); // thông báo lỗi hiển thị ngay trên form
+  const [error, setError] = useState(""); // lỗi server trả về (VD: email đã được sử dụng)
+  const [errors, setErrors] = useState({}); // lỗi của từng ô, hiển thị dưới ô đó
   // const [registerAvatar, setRegisterAvatar] = useState(null); // Updated to hold file object
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setError(""); // xoá lỗi cũ trước mỗi lần đăng ký
 
-    // Basic validation example (you can expand this as needed)
-    if (!registerName || !registerEmail || !registerPassword) {
-      setError("Vui lòng điền đầy đủ thông tin.");
-      return;
-    }
-
-    if (
-      registerPassword.length < 8 ||
-      !/[a-zA-Z]/.test(registerPassword) ||
-      !/[0-9]/.test(registerPassword)
-    ) {
-      setError("Mật khẩu phải có ít nhất 8 ký tự, bao gồm cả chữ và số.");
-      return;
-    }
+    const newErrors = collectErrors({
+      name: validateRequired(registerName, "Vui lòng nhập tên."),
+      email: validateEmail(registerEmail),
+      password: validatePassword(registerPassword),
+    });
+    setErrors(newErrors);
+    if (hasErrors(newErrors)) return;
 
     try {
       const response = await axiosInstance.post("/register", {
@@ -86,32 +87,40 @@ const SignUpForm = ({ setIsLogin }) => {
       </div>
       <div className="inline-block border-[1px] justify-center w-20 border-orange-400 border-solid mb-6"></div>
 
-      <form onSubmit={handleRegisterSubmit} className="w-full px-4">
+      <form onSubmit={handleRegisterSubmit} noValidate className="w-full px-4">
         {/* Inputs */}
         <input
           type="text"
           className="rounded-2xl px-3 py-2 w-full border-[1px] border-orange-300 my-2 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
           placeholder="Name"
           value={registerName}
-          onChange={(e) => setRegisterName(e.target.value)}
-          required
+          onChange={(e) => {
+            setRegisterName(e.target.value);
+            setErrors({ ...errors, name: "" });
+          }}
         />
+        <FieldError message={errors.name} />
         <input
           type="email"
           className="rounded-2xl px-3 py-2 w-full border-[1px] border-orange-300 my-2 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
           placeholder="Email"
           value={registerEmail}
-          onChange={(e) => setRegisterEmail(e.target.value)}
-          required
+          onChange={(e) => {
+            setRegisterEmail(e.target.value);
+            setErrors({ ...errors, email: "" });
+          }}
         />
+        <FieldError message={errors.email} />
         <div className="relative w-full my-2">
           <input
             type={showPassword ? "text" : "password"}
             className="rounded-2xl px-3 py-2 w-full border-[1px] border-orange-300 pr-14 focus:shadow-md focus:border-pink-400 focus:outline-none focus:ring-0"
             placeholder="Password"
             value={registerPassword}
-            onChange={(e) => setRegisterPassword(e.target.value)}
-            required
+            onChange={(e) => {
+            setRegisterPassword(e.target.value);
+            setErrors({ ...errors, password: "" });
+          }}
           />
           <button
             type="button"
@@ -122,6 +131,7 @@ const SignUpForm = ({ setIsLogin }) => {
             {showPassword ? "Ẩn" : "Hiện"}
           </button>
         </div>
+        <FieldError message={errors.password} />
         {/* <input
           type="file" // Change input type to file
           accept=".jpg,.jpeg,.png" // Specify accepted file types if needed
