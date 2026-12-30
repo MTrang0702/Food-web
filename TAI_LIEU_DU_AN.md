@@ -175,7 +175,7 @@ mysql -u root -p < Food_Be/database_full_export.sql
 | GET | `/getProduct?page=&limit=&search=&type=&min=&max=` | Danh sách sản phẩm, có lọc và phân trang |
 | GET | `/getType` | Danh sách danh mục |
 | GET | `/menu-options` | Danh sách size, topping và phụ phí |
-| GET | `/getDetailProduct?idsp=` | Mô tả chi tiết sản phẩm |
+| GET | `/getDetailProduct?idsp=` | Đủ thông tin của 1 sản phẩm |
 | GET | `/Tintuc` | Danh sách tin tức |
 | GET | `/comments/:idsp` | Bình luận của 1 sản phẩm |
 | POST | `/voucher/validate` | Kiểm tra mã giảm giá |

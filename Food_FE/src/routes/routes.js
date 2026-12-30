@@ -50,7 +50,7 @@ import PageLayout from "../Layouts/Layouts";
 //
 //   ① NHÓM CÔNG KHAI — bọc trong <PageLayout /> (Navbar + Footer + <Outlet/>)
 //        /  /Login  /register  /list-products  /about  /news  /news/:id
-//        /list-products/detail  /stores  /contact  /favorites  /cart  /Orders
+//        /list-products/detail/:idsp  /stores  /contact  /favorites  /cart  /Orders
 //        Trong đó CHỈ /profile được bọc thêm <RequireAuth>
 //
 //   ② /adminLogin — đứng RIÊNG, không layout (trang đăng nhập toàn màn hình)

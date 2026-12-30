@@ -8,30 +8,26 @@ import FieldError from "../../../Components/Common/FieldError";
 import { hasErrors, validateNews } from "../../../utils/validate";
 
 // ============================================================================
-// AdminNews.jsx — QUẢN LÝ TIN TỨC (⚠️ FILE CÓ NHIỀU LỖI NHẤT DỰ ÁN)
+// AdminNews.jsx — QUẢN LÝ TIN TỨC
 // ----------------------------------------------------------------------------
 // Chức năng: bảng tin tức + phân trang + thêm (AddNewsForm) + sửa (modal) + xóa.
 //
-// ⚠️ NĂM VẤN ĐỀ CẦN BIẾT TRƯỚC KHI DEMO CHỨC NĂNG NÀY:
+// ⚠️ CÁC VẤN ĐỀ CÒN LẠI:
 //
-//   (1) SỬA TIN LÀM MẤT ẢNH. Backend updateTinTuc luôn SET hinhanh = ?, mà khi
-//       admin không chọn ảnh mới thì giá trị là null → ảnh cũ bị xóa khỏi CSDL.
-//       (Chức năng sửa SẢN PHẨM đã xử lý đúng, chỉ tin tức là thiếu.)
-//
-//   (2) LỖI TRONG handleDelete: dùng `editingNews.idTintuc` trong khi xóa
+//   (1) LỖI TRONG handleDelete: dùng `editingNews.idTintuc` trong khi xóa
 //       KHÔNG hề mở modal sửa → editingNews đang là null → NÉM LỖI
 //       "Cannot read properties of null". Nó rơi vào catch, và trong catch có
 //       gọi fetchData() nên bảng vẫn tải lại đúng — LỖI BỊ CHE ĐI, tin vẫn xóa
 //       được. Nhưng đây là code sai, nên viết lại đơn giản:
 //           await axiosInstance.delete(`/Tintuc/${id}`); fetchData();
 //
-//   (3) `showModalCreate(false)` ở cuối handleDelete: showModalCreate là BOOLEAN
+//   (2) `showModalCreate(false)` ở cuối handleDelete: showModalCreate là BOOLEAN
 //       chứ không phải hàm → gọi như hàm sẽ ném TypeError. (Bị che bởi cùng catch.)
 //
-//   (4) Ô TÌM KIẾM KHÔNG HOẠT ĐỘNG: state searchTerm và hàm handleSearch đã bị
+//   (3) Ô TÌM KIẾM KHÔNG HOẠT ĐỘNG: state searchTerm và hàm handleSearch đã bị
 //       comment lại, `filteredNews` luôn bằng toàn bộ `news`.
 //
-//   (5) HAI STATE SONG SONG (news và filteredNews) cho cùng một dữ liệu —
+//   (4) HAI STATE SONG SONG (news và filteredNews) cho cùng một dữ liệu —
 //       thừa và dễ lệch nhau. Nên chỉ giữ `news` rồi lọc bằng useMemo.
 //
 // ⭐ Điểm làm ĐÚNG: modal sửa dùng `defaultValue` (uncontrolled component) +
@@ -69,7 +65,7 @@ export default function AdminNews() {
     }
   };
 
-  // ⚠️ HÀM NÀY CÓ 2 LỖI (xem giải thích (2) và (3) ở đầu file).
+  // ⚠️ HÀM NÀY CÓ 2 LỖI (xem giải thích (1) và (2) ở đầu file).
   //    Thực tế tin vẫn xóa được vì lệnh DELETE đã chạy xong TRƯỚC khi lỗi xảy ra,
   //    và khối catch có gọi fetchData() nên bảng vẫn được làm mới.
   const handleDelete = async (id) => {
@@ -129,7 +125,7 @@ export default function AdminNews() {
   // ⭐ KỸ THUẬT GỌN: `new FormData(e.target)` gom TẤT CẢ input có thuộc tính
   //   `name` trong form thành một FormData — không cần state cho từng ô.
   //   Đây là cách làm với "uncontrolled component" (dùng defaultValue).
-  // ⚠️ Sửa tin mà không chọn ảnh mới sẽ MẤT ảnh cũ — xem lỗi (1) ở đầu file.
+  // Không chọn ảnh mới thì backend giữ nguyên ảnh cũ.
   const handleSubmitEdit = async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
@@ -142,7 +138,7 @@ export default function AdminNews() {
 
     try {
       // Gửi request axios để chỉnh sửa tin tức
-      const response = await axiosInstance.put(
+      await axiosInstance.put(
         `/Tintuc/${editingNews.idTintuc}`,
         formData,
         {
@@ -151,14 +147,6 @@ export default function AdminNews() {
           },
         }
       );
-      console.log("Edit news response:", response.data);
-      // Cập nhật lại danh sách tin tức sau khi chỉnh sửa
-      const updatedNews = news.map((item) =>
-        item.idTintuc === editingNews.idTintuc ? response.data : item
-      );
-      setNews(updatedNews);
-      setFilteredNews(updatedNews);
-
       setshowModalEdit(false);
       setEditingNews(null);
       fetchData();
@@ -331,7 +319,7 @@ export default function AdminNews() {
                   htmlFor="editImage"
                   className="block text-sm font-medium text-gray-700"
                 >
-                  Ảnh
+                  Ảnh (không chọn thì giữ ảnh hiện tại)
                 </label>
                 <input
                   type="file"

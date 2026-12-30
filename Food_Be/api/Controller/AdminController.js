@@ -169,19 +169,24 @@ module.exports = {
       }
     );
   },
-  // ⚠️ LỖI LOGIC ĐÁNG CHÚ Ý — SO SÁNH VỚI updateProduct BÊN DƯỚI:
-  //    Ở đây hinhanh = null khi admin KHÔNG chọn ảnh mới, mà câu UPDATE lại
-  //    luôn SET hinhanh = ? => sửa mỗi cái tiêu đề cũng làm MẤT ẢNH cũ.
-  //    updateProduct đã xử lý đúng: chỉ thêm ", hinhanh = ?" khi có req.file.
-  //    Cách sửa: dựng query động y hệt updateProduct.
+  // Chỉ cập nhật cột ảnh khi admin chọn ảnh mới, không chọn thì giữ ảnh cũ
+  // (cùng cách làm với updateProduct bên dưới).
   updateTinTuc: (req, res) => {
     const idTintuc = req.params.id;
     const { name, day, hour } = req.body;
-    const hinhanh = req.file ? req.file.filename : null;
+
+    let query = "UPDATE TinTuc SET name = ?, day = ?, hour = ?";
+    const params = [name, day, hour];
+    if (req.file) {
+      query += ", hinhanh = ?";
+      params.push(req.file.filename);
+    }
+    query += " WHERE idTintuc = ?";
+    params.push(idTintuc);
 
     db.query(
-      "UPDATE TinTuc SET name = ?, hinhanh = ?, day = ?, hour = ? WHERE idTintuc = ?",
-      [name, hinhanh, day, hour, idTintuc],
+      query,
+      params,
       (err, result) => {
         if (err) {
           console.error("Error updating news:", err);
@@ -331,7 +336,6 @@ module.exports = {
   //       Chỉ khi admin thực sự chọn file mới (req.file tồn tại) thì mới nối
   //       thêm ", hinhanh = ?" vào câu UPDATE. Nếu không, cột hinhanh không bị
   //       đụng tới -> sửa giá/tên mà ảnh vẫn nguyên.
-  //       (So sánh: updateTinTuc ở trên KHÔNG làm vậy nên bị mất ảnh.)
   //
   //   (2) "UPSERT" THỦ CÔNG cho bảng chi tiết:
   //       UPDATE SanPhamChiTiet trước; nếu result2.affectedRows === 0 nghĩa là

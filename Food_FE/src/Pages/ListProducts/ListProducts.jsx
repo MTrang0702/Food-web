@@ -137,9 +137,8 @@ export default function ListProducts() {
 
   // ⭐ Điều hướng sang trang chi tiết, ĐÍNH KÈM cả object sản phẩm qua `state`.
   //   Nhờ vậy ProductDetail hiện được tên/giá/ảnh ngay mà không cần chờ API.
-  //   (Nhưng cũng chính là nguyên nhân F5 bị trắng trang — xem ProductDetail.jsx.)
   const goDetail = (product) =>
-    navigate("/list-products/detail", { state: { product } });
+    navigate(`/list-products/detail/${product.idsp}`, { state: { product } });
 
   const ProductCard = ({ p }) => (
     <article className="shrink-0 w-[200px] sm:w-[240px] md:w-[260px] bg-white rounded-xl border border-orange-600 shadow-sm overflow-hidden flex flex-col transition duration-200 hover:-translate-y-1 hover:shadow-lg">

@@ -386,22 +386,23 @@ module.exports = {
   },
 
   // ==========================================================================
-  // [B2] MÔ TẢ CHI TIẾT 1 SẢN PHẨM — GET /getDetailProduct?idsp=...
+  // [B2] CHI TIẾT 1 SẢN PHẨM — GET /getDetailProduct?idsp=...
   // --------------------------------------------------------------------------
-  // Chỉ trả về phần MÔ TẢ (motasanpham, thuonghieu) từ bảng SanPhamChiTiet.
-  // Phần thông tin cơ bản (tên, giá, ảnh, số lượng) FE đã có sẵn vì được
-  // truyền qua router state khi bấm từ trang danh sách:
-  //   navigate("/list-products/detail", { state: { product } })
-  // Rồi Pages/Detail/ProductDetail.jsx trộn 2 nguồn:  {...product, ...DetailProduct}
-  //
-  // ⚠️ HỆ QUẢ: vào thẳng URL /list-products/detail (F5 hoặc dán link) sẽ TRẮNG
-  //    TRANG vì location.state = null. Cách sửa: chuyển sang /detail/:idsp và
-  //    gọi API lấy đầy đủ thông tin.
+  // Trả đủ thông tin (tên, giá, ảnh, tồn kho, loại, mô tả, thương hiệu) để trang
+  // /list-products/detail/:idsp mở được trực tiếp bằng link hoặc sau khi F5.
+  // LEFT JOIN: món chưa có mô tả hoặc chưa có loại vẫn xem được.
+  // Kết quả là mảng 0 hoặc 1 phần tử; mảng rỗng nghĩa là không có món này.
   // ==========================================================================
   getDetailProduct: (req, res) => {
     const { idsp } = req.query;
-    const query = "SELECT * FROM SanPhamChiTiet WHERE idsp = ?";
-    db.query(query, [idsp], (err, results) => {
+    const query = `
+      SELECT SanPham.*, Type.type_name, ct.motasanpham, ct.thuonghieu
+      FROM SanPham
+      LEFT JOIN Type ON SanPham.idType = Type.idType
+      LEFT JOIN SanPhamChiTiet ct ON ct.idsp = SanPham.idsp
+      WHERE SanPham.idsp = ?
+      LIMIT 1`;
+    db.query(query, [String(idsp)], (err, results) => {
       if (err) {
         console.error("Lỗi truy vấn:", err);
         res.status(500).json({ error: "Lỗi truy vấn cơ sở dữ liệu" });

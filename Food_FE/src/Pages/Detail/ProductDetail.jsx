@@ -1,6 +1,6 @@
 import axiosInstance from "../../api/axiosConfig";
 import React, { useEffect, useMemo, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useParams } from "react-router-dom";
 import { useCart } from "../../Context/CartContext";
 import { useFavorites } from "../../Components/Favorites/FavoritesContext";
 import { productImageUrl } from "../../Components/Common/imageUrl";
@@ -11,27 +11,20 @@ import ProductComments from "../../Components/Product/ProductComments";
 // ============================================================================
 // ProductDetail.jsx — ⭐ TRANG CHI TIẾT SẢN PHẨM (chọn size / topping / ghi chú)
 // ----------------------------------------------------------------------------
-// ⭐ CÁCH LẤY DỮ LIỆU: TRỘN 2 NGUỒN
-//   Nguồn 1 — `location.state.product` : do trang danh sách truyền sang qua
-//              navigate("/list-products/detail", { state: { product } })
-//              Chứa: idsp, tensp, giaban, hinhanh, soluong, type_name
-//   Nguồn 2 — API /getDetailProduct    : chứa motasanpham, thuonghieu
-//   Trộn lại:  const newdata = { ...product, ...DetailProduct }
-//              (thuộc tính trùng thì nguồn 2 ghi đè nguồn 1)
-//
-//   ƯU ĐIỂM: hiện được tên/giá/ảnh NGAY, không phải chờ API → cảm giác nhanh.
-//   ⚠️ NHƯỢC ĐIỂM NGHIÊM TRỌNG: F5 hoặc dán link trực tiếp thì
-//      location.state = null → dòng `const { product } = location.state`
-//      NÉM LỖI và TRANG TRẮNG HOÀN TOÀN. Link cũng không chia sẻ được.
-//      HƯỚNG SỬA: đổi route thành /list-products/detail/:idsp rồi lấy id từ
-//      useParams(), gọi API lấy đủ dữ liệu (dùng state chỉ như bộ đệm tăng tốc).
+// ⭐ CÁCH LẤY DỮ LIỆU
+//   Mã món nằm trong đường dẫn /list-products/detail/:idsp. Trang gọi API
+//   /getDetailProduct để lấy đủ thông tin, nên F5 hay gửi link đều mở được.
+//   Nếu bấm từ thực đơn thì `location.state.product` có sẵn tên/giá/ảnh, dùng để
+//   hiện NGAY trong lúc chờ API; API trả về thì ghi đè bằng dữ liệu mới nhất.
 //
 // ⭐ GIÁ SIZE & TOPPING lấy từ database (API /menu-options, qua CartContext).
 //    Admin sửa ở trang "Size & Topping", server cũng tính tiền theo bảng đó.
 // ============================================================================
 
 const ProductDetail = () => {
-  const [DetailProduct, setDetail] = useState();
+  const { idsp } = useParams();
+  const [detail, setDetail] = useState(null);
+  const [loadError, setLoadError] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [chosenSize, setSize] = useState(null); // null = chưa chọn, dùng size rẻ nhất
   const [selectedToppings, setSelectedToppings] = useState([]);
@@ -48,28 +41,27 @@ const ProductDetail = () => {
   }, [loadMenuOptions]);
   const { isFavorite, toggleFavorite } = useFavorites();
 
-  // ⚠️ Không có `?.` -> vào thẳng URL (state = null) sẽ NÉM LỖI, trắng trang.
-  //    Sửa tối thiểu: const product = location.state?.product;
-  //                   if (!product) return <Navigate to="/list-products" />;
-  const { product } = location.state;
-
   useEffect(() => {
     const fetchData = async () => {
       try {
         const response = await axiosInstance.get("/getDetailProduct", {
-          params: { idsp: product.idsp },
+          params: { idsp },
         });
-        setDetail(response.data[0]);
+        if (response.data.length === 0) {
+          setLoadError("Không tìm thấy món này.");
+        } else {
+          setDetail(response.data[0]);
+        }
       } catch (err) {
         console.error("Lỗi tải chi tiết sản phẩm:", err);
+        setLoadError("Không tải được món này, vui lòng thử lại.");
       }
     };
     fetchData();
-  }, [product.idsp]);
+  }, [idsp]);
 
-  // ⭐ TRỘN 2 NGUỒN DỮ LIỆU bằng spread operator.
-  // Thứ tự quan trọng: DetailProduct ĐỨNG SAU nên nếu trùng khóa sẽ ghi đè.
-  const newdata = { ...product, ...DetailProduct };
+  // null khi mở thẳng bằng link và API chưa trả về
+  const product = detail ?? location.state?.product ?? null;
 
   // ==========================================================================
   // ⭐ TÍNH PHỤ PHÍ (extraPrice) = phụ phí size + tổng phụ phí các topping
@@ -94,10 +86,10 @@ const ProductDetail = () => {
 
   // Đơn giá thực tế của 1 ly với tùy chọn hiện tại.
   // Giá trị này được đẩy vào giỏ dưới dạng `giaban` (xem CartContext.addItem).
-  const unitPrice = Number(newdata.giaban) + extraPrice;
+  const unitPrice = Number(product?.giaban) + extraPrice;
 
   const increment = () => {
-    if (quantity < newdata.soluong) setQuantity((prev) => prev + 1);
+    if (quantity < product.soluong) setQuantity((prev) => prev + 1);
   };
   const decrement = () => {
     if (quantity > 1) setQuantity((prev) => prev - 1);
@@ -128,6 +120,17 @@ const ProductDetail = () => {
     setTimeout(() => setAdded(false), 2000);
   };
 
+  if (loadError || !product) {
+    return (
+      <div className="px-[15px] py-20 max-w-[1200px] mx-auto text-center">
+        <p className="mb-4">{loadError || "Đang tải..."}</p>
+        <NavLink to="/list-products" className="text-mintra-red font-semibold">
+          Về thực đơn
+        </NavLink>
+      </div>
+    );
+  }
+
   return (
     <div className="list-product py-11">
       <div className="news-wrapper px-[15px] max-w-[1200px] mx-auto">
@@ -140,23 +143,23 @@ const ProductDetail = () => {
           <section className="text-gray-700 body-font overflow-hidden bg-white rounded-xl">
             <div className="nav-link py-3 px-4 text-mintra-red text-sm flex gap-1">
               <NavLink to="/list-products">Thực đơn</NavLink>
-              <p className="text-black">\ {newdata.tensp}</p>
+              <p className="text-black">\ {product.tensp}</p>
             </div>
             <div className="container py-5 mx-auto px-4">
               <div className="mx-auto flex flex-wrap">
                 <img
-                  alt={newdata.tensp}
+                  alt={product.tensp}
                   className="lg:w-1/2 w-full object-contain object-center rounded border border-gray-200 max-h-[480px] bg-white"
-                  src={productImageUrl(newdata.hinhanh)}
+                  src={productImageUrl(product.hinhanh)}
                 />
                 <div className="lg:w-1/2 w-full lg:pl-10 lg:py-6 mt-6 lg:mt-0">
                   <h2 className="text-sm title-font text-gray-500 tracking-widest">
-                    {newdata.thuonghieu}
+                    {product.thuonghieu}
                   </h2>
 
                   <div className="flex items-center mb-4 gap-3">
                     <h1 className="text-gray-900 text-3xl title-font font-medium">
-                      {newdata.tensp}
+                      {product.tensp}
                     </h1>
                     <button
                       type="button"
@@ -173,7 +176,7 @@ const ProductDetail = () => {
                   </div>
 
                   <p className="leading-relaxed">
-                    {newdata.motasanpham ||
+                    {product.motasanpham ||
                       "Món ngọt được chuẩn bị tươi mỗi ngày từ nguyên liệu chọn lọc."}
                   </p>
 
@@ -260,7 +263,7 @@ const ProductDetail = () => {
                       </button>
                     </div>
                     <span className="ml-4 text-sm text-gray-500">
-                      {newdata.soluong} sản phẩm có sẵn
+                      {product.soluong} sản phẩm có sẵn
                     </span>
                   </div>
 
@@ -274,7 +277,7 @@ const ProductDetail = () => {
                           ✓ Đã thêm vào giỏ
                         </span>
                       )}
-                      {newdata.soluong <= 0 ? (
+                      {product.soluong <= 0 ? (
                         <p>Tạm thời hết hàng</p>
                       ) : (
                         <button

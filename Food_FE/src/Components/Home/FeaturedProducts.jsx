@@ -65,7 +65,7 @@ export default function FeaturedProducts() {
               <article key={p.idsp} className="hl-product-card">
                 <div
                   className="cursor-pointer relative aspect-[4/3] overflow-hidden"
-                  onClick={() => navigate("/list-products/detail", { state: { product: p } })}
+                  onClick={() => navigate(`/list-products/detail/${p.idsp}`, { state: { product: p } })}
                 >
                   <img
                     src={productImageUrl(p.hinhanh)}

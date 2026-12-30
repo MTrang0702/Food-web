@@ -18,8 +18,7 @@ import { hasErrors, validateProduct } from "../../utils/validate";
 //     BE: req.file === undefined → không nối ", hinhanh = ?" vào câu UPDATE
 //         → cột ảnh trong CSDL không bị đụng tới.
 //   Hai phía phải cùng hiểu quy ước này thì tính năng mới chạy đúng.
-//   (Đối chiếu: chức năng SỬA TIN TỨC không có cơ chế này nên bị mất ảnh —
-//    xem cảnh báo ở AdminController.updateTinTuc.)
+//   (Chức năng SỬA TIN TỨC cũng làm giống vậy.)
 //
 // ⭐ HAI CALLBACK từ component cha (AdminProducts.jsx):
 //     onUpdate() → gọi fetchData() tải lại bảng cho khớp CSDL

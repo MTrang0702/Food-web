@@ -608,7 +608,7 @@ app.use("/assets", express.static(uploadDir));
 | `Login` | POST `/login` | bcrypt.compare + jwt.sign; trả kèm `idnguoidung` |
 | `register` | POST `/register` | Kiểm email trùng → hash 10 vòng → INSERT. Vai trò luôn là `Customer` |
 | `getProduct` | GET `/getProduct` | INNER JOIN Type. ⚠️ sản phẩm `idType=NULL` bị ẩn |
-| `getDetailProduct` | GET `/getDetailProduct` | Chỉ trả mô tả; phần còn lại FE lấy từ router state |
+| `getDetailProduct` | GET `/getDetailProduct` | Đủ thông tin 1 món: tên, giá, ảnh, kho, mô tả |
 | `getProfile` | GET `/getProfile` | ✅ Liệt kê cột tường minh (không lộ password). Tra theo id trong token |
 | `updatepassword` | POST `/updatepassword` | **4 tầng callback**: SELECT → compare → hash → UPDATE |
 | `getOrder` | GET `/order/:name` | **3 truy vấn** + ghép bằng `.filter()`. Sinh `?,?,?` cho `IN` |
@@ -684,7 +684,7 @@ if (req.file) {                      // ← chỉ khi CÓ ảnh mới
 Dựng câu SQL động để **giữ ảnh cũ** khi admin chỉ sửa tên/giá.
 Cộng thêm **"upsert" thủ công**: `UPDATE` trước, nếu `affectedRows === 0` thì `INSERT` bù.
 
-> ⚠️ Đối chiếu: `updateTinTuc` **không** làm vậy → sửa tiêu đề tin là **mất ảnh**.
+`updateTinTuc` cũng giữ ảnh cũ theo cách này.
 
 ---
 
@@ -810,33 +810,22 @@ sections  →  mỗi nhóm = 1 carousel cuộn ngang
 
 **Promise.all gọi 2 API song song:** mất `max(t1, t2)` thay vì `t1 + t2`.
 
-> ⚠️ Tìm kiếm **chưa bỏ dấu tiếng Việt** — gõ "tra sua" không ra "Trà Sữa".
-> Cải tiến: `.normalize("NFD").replace(/[̀-ͯ]/g, "")` ở cả 2 vế.
+Tìm kiếm **không phân biệt dấu**: gõ "tra" vẫn ra "Trà", nhờ kiểu so sánh của MySQL.
 
 ---
 
-### 📄 `src/Pages/Detail/ProductDetail.jsx` — trộn 2 nguồn dữ liệu
+### 📄 `src/Pages/Detail/ProductDetail.jsx`: mở được bằng link
+
+Đường dẫn có mã món: `/list-products/detail/:idsp`.
 
 ```javascript
-const newdata = { ...product, ...DetailProduct };
-//                    ↑ router state    ↑ API /getDetailProduct
-//              (tên, giá, ảnh)    (mô tả, thương hiệu)
+const { idsp } = useParams();                          // mã món trên đường dẫn
+const product = detail ?? location.state?.product ?? null;
+//              ↑ từ API    ↑ có sẵn khi bấm từ thực đơn
 ```
 
-**Ưu:** hiện tên/giá/ảnh **ngay**, không phải chờ API.
-
-> ⚠️ **NHƯỢC ĐIỂM NGHIÊM TRỌNG — nên biết trước khi demo:**
-> F5 hoặc dán link trực tiếp → `location.state = null` → dòng
-> `const { product } = location.state` **ném lỗi** → **TRẮNG TRANG HOÀN TOÀN**.
-> Link cũng không chia sẻ được.
->
-> **Sửa nhanh (tránh trắng trang):**
-> ```javascript
-> const product = location.state?.product;
-> if (!product) return <Navigate to="/list-products" replace />;
-> ```
-> **Sửa triệt để:** đổi route thành `/list-products/detail/:idsp`, lấy id từ
-> `useParams()` rồi gọi API lấy đủ dữ liệu.
+Bấm từ thực đơn thì hiện tên, giá, ảnh **ngay** rồi cập nhật bằng dữ liệu API.
+F5 hoặc mở bằng link thì chờ API rồi hiện, sai mã thì báo "Không tìm thấy món này".
 
 **Giá size & topping** lấy từ bảng `Size`, `Topping` qua API `/menu-options`.
 Admin sửa ở trang Size & Topping, server cũng tính tiền theo hai bảng này.
@@ -929,7 +918,7 @@ trang 5 mà gõ từ khóa chỉ còn 2 kết quả, không reset thì bảng s�
 | Lấy dữ liệu | `/order/:name` (3 truy vấn) | `/getOrderAdmin` (JOIN + reduce) |
 
 > ⚠️ **`AdminNews.jsx` là file nhiều lỗi nhất** — xem ghi chú chi tiết ngay
-> trong file. Tóm tắt: sửa tin **mất ảnh**; `handleDelete` tham chiếu
+> trong file. Tóm tắt: `handleDelete` tham chiếu
 > `editingNews` đang null; `showModalCreate(false)` gọi boolean như hàm;
 > ô tìm kiếm bị comment nên **không hoạt động**.
 > Rất may các lỗi đều rơi vào `catch` có gọi `fetchData()` nên chức năng vẫn chạy.
@@ -1017,7 +1006,6 @@ Những sản phẩm ấy BIẾN MẤT khỏi thực đơn khách hàng
 | # | Vấn đề | Cách sửa |
 |---|---|---|
 | 10 | Voucher **dùng lại vô hạn lần** | Thêm bảng `VoucherSuDung` |
-| 11 | Sửa tin tức **mất ảnh** | Dựng SQL động như `updateProduct` |
 | 12 | Xóa loại làm sản phẩm **biến mất khỏi thực đơn** | `LEFT JOIN` hoặc chặn xóa |
 
 **Nhóm 3 — Chất lượng mã & trải nghiệm**
@@ -1025,10 +1013,9 @@ Những sản phẩm ấy BIẾN MẤT khỏi thực đơn khách hàng
 | # | Vấn đề | Cách sửa |
 |---|---|---|
 | 14 | `AuthContext` không được dùng → lỗi ở trang Yêu thích | Bỏ hẳn, hoặc dùng cho đúng |
-| 15 | `ProductDetail` **trắng trang khi F5** | Đổi sang route có `:idsp` |
 | 16 | `AdminLogin` gọi `localStorage.clear()` → **mất giỏ hàng** | Dùng `clearAuth()` |
 | 17 | Không có route 404 | Thêm `{ path: "*", element: <NotFound/> }` |
-| 18 | `AdminNews`: 4 lỗi (xem B3) | Viết lại `handleDelete`, bật lại ô tìm kiếm |
+| 18 | `AdminNews`: các lỗi còn lại (xem B3) | Viết lại `handleDelete`, bật lại ô tìm kiếm |
 | 19 | Code trùng lặp (validate SĐT viết 2 lần) | Xóa khối thừa |
 | 20 | `console.log` in **mật khẩu thô** | Xóa hết trước khi nộp |
 | 21 | Dùng `alert()` cho mọi thông báo | Thay bằng toast |
@@ -1060,7 +1047,7 @@ cd Food_FE && npm start
 | 1 | Trang chủ → Thực đơn | Sản phẩm gom nhóm theo danh mục (Map giữ thứ tự) |
 | 2 | Gõ tìm kiếm + chọn khoảng giá | Lọc và phân trang **ở server**, chờ ngừng gõ 250ms mới gọi API |
 | 3 | Bấm ♡ trên 2 sản phẩm | Badge Navbar tăng ngay — **sức mạnh của Context** |
-| 4 | Vào chi tiết 1 món **(bấm từ danh sách, ĐỪNG F5)** | ⚠️ F5 sẽ trắng trang |
+| 4 | Vào chi tiết 1 món | F5 hoặc gửi link vẫn mở được nhờ mã món trên đường dẫn |
 | 5 | Chọn size L + 2 topping | Giá cập nhật real-time nhờ `useMemo` |
 | 6 | Thêm vào giỏ, quay lại chọn **cùng món size S** | ⭐ **Giỏ hàng tách thành 2 dòng riêng** — khoe `buildKey` |
 | 7 | Vào giỏ, xem tạm tính | Tổng tiền sẽ được server tính lại khi đặt |
@@ -1097,8 +1084,6 @@ cd Food_FE && npm start
 
 | Thao tác | Hậu quả |
 |---|---|
-| **F5 ở trang chi tiết sản phẩm** | Trắng trang hoàn toàn |
-| **Sửa tin tức** mà không chọn ảnh mới | Mất ảnh cũ |
 | **Xóa một loại sản phẩm** | Sản phẩm thuộc loại đó biến mất khỏi thực đơn |
 | **Bấm link "Đăng nhập quản trị viên"** khi đang có giỏ hàng | Mất sạch giỏ hàng |
 | **Dùng chức năng "Thêm vào giỏ" ở trang Yêu thích** | Luôn bị đá về `/Login` (lỗi AuthContext) |
