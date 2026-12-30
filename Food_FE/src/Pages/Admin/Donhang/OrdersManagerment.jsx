@@ -2,6 +2,7 @@ import { productImageUrl } from "../../../Components/Common/imageUrl";
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../../../api/axiosConfig";
 import { useNavigate } from "react-router-dom";
+import FieldError from "../../../Components/Common/FieldError";
 
 // ============================================================================
 // OrdersManagerment.jsx — ⭐ QUẢN LÝ ĐƠN HÀNG (màn hình nghiệp vụ chính của Admin)
@@ -16,8 +17,8 @@ import { useNavigate } from "react-router-dom";
 //   Hai mốc còn lại thuộc về khách: [Huỷ đơn] và [Đã nhận hàng] (Pages/Cart/Orders.jsx)
 //
 // ⭐ NÚT HÀNH ĐỘNG HIỆN CÓ ĐIỀU KIỆN theo `order.trangthai` -> Admin KHÔNG THỂ
-//   bấm nhảy cóc trạng thái từ giao diện. (Nhưng gọi thẳng API thì vẫn được —
-//   backend chưa kiểm tra tính hợp lệ của chuyển trạng thái.)
+//   bấm nhảy cóc trạng thái từ giao diện. Gọi thẳng API cũng không được:
+//   backend kiểm tra lại bước chuyển và trả 409.
 //
 // ⭐ CÁCH HIỂN THỊ BẰNG TAB (khác Pages/Cart/Orders.jsx vẽ cả 5 nhóm cùng lúc):
 //   `currentStatus` quyết định đang xem nhóm nào; filteredOrders lọc theo
@@ -34,6 +35,7 @@ export default function OrdersManagement() {
   const [currentStatus, setCurrentStatus] = useState("Chờ xác nhận"); // tab đang mở
   const [orders, setOrders] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [updateError, setUpdateError] = useState(""); // lý do server từ chối (vd: không đủ hàng)
   const navigate = useNavigate();
   const roleuser = localStorage.getItem("role");
   useEffect(() => {
@@ -92,7 +94,7 @@ export default function OrdersManagement() {
   //   Sau khi đổi, đơn tự biến mất khỏi tab hiện tại và xuất hiện ở tab kế tiếp
   //   (vì filteredOrders lọc lại theo trạng thái mới).
   const updateOrderStatus = async (id, newStatus) => {
-    console.log(id, newStatus);
+    setUpdateError("");
     try {
       await axiosInstance.put(`/order/${id}`, {
         trangthai: newStatus,
@@ -105,6 +107,10 @@ export default function OrdersManagement() {
       );
     } catch (error) {
       console.error("Error updating order status:", error);
+      setUpdateError(
+        error.response?.data?.error || "Không cập nhật được đơn hàng."
+      );
+      fetchOrders(); // đơn có thể đã đổi trạng thái ở nơi khác -> tải lại
     }
   };
   return (
@@ -123,6 +129,7 @@ export default function OrdersManagement() {
         ))}
       </div>
       <div className="mt-4">
+        <FieldError message={updateError} />
         <div className="flex mt-4">
           <input
             type="text"

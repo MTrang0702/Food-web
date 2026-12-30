@@ -71,7 +71,7 @@ export const CartProvider = ({ children }) => {
    * ⭐ HÀM TRUNG TÂM: THÊM SẢN PHẨM VÀO GIỎ
    *
    * BỐN BƯỚC XỬ LÝ:
-   *   ① Đọc tùy chọn, gán giá trị mặc định (size "M", quantity 1...)
+   *   ① Đọc tùy chọn, gán giá trị mặc định (size "S", quantity 1...)
    *   ② KIỂM TRA TỒN KHO: tổng đã có trong giỏ + số thêm mới > soluong ? -> chặn
    *   ③ Sinh khóa tổ hợp rồi TÌM dòng trùng khóa
    *        - Trùng  -> chỉ CỘNG DỒN quantity (không tạo dòng mới)
@@ -94,7 +94,7 @@ export const CartProvider = ({ children }) => {
   const addItem = (product, options = {}) => {
     const { idsp, hinhanh, tensp, giaban, soluong } = product;
     const quantity = options.quantity || 1;
-    const size = options.size || "M";
+    const size = options.size || "S";
     const toppings = options.toppings || [];
     const extraPrice = options.extraPrice || 0;
     const note = options.note || "";
@@ -145,7 +145,7 @@ export const CartProvider = ({ children }) => {
   // --- HAI HÀM BỌC NGOÀI (wrapper) -----------------------------------------
   // Cả 2 đều gọi addItem, chỉ khác cách truyền tham số:
   //   addToCart       : dùng ở trang danh sách (ListProducts, Favorites) —
-  //                     thêm nhanh 1 món, mặc định size M, không topping
+  //                     thêm nhanh 1 món, mặc định size S (không phụ phí), không topping
   //   addDetailToCart : dùng ở trang chi tiết — kèm size/topping/ghi chú
   // Giữ tên hàm cũ để các trang viết từ trước không phải sửa lại (backward compatible).
   // Giữ API cũ để các trang khác không phải sửa

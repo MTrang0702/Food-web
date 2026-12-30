@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS `DonHang` (
 CREATE TABLE IF NOT EXISTS `DonHangChiTiet` (
   `iddonhangchitiet` INT            NOT NULL AUTO_INCREMENT,
   `iddonhang`        INT            NOT NULL,
+  `idsp`             INT            DEFAULT NULL,
   `hinhanh`          VARCHAR(255)   DEFAULT NULL,
   `tensanpham`       VARCHAR(200)   NOT NULL,
   `price`            DECIMAL(12, 0) NOT NULL DEFAULT 0,
@@ -114,7 +115,10 @@ CREATE TABLE IF NOT EXISTS `DonHangChiTiet` (
   PRIMARY KEY (`iddonhangchitiet`),
   CONSTRAINT `fk_chitietdh_donhang`
     FOREIGN KEY (`iddonhang`) REFERENCES `DonHang` (`iddonhang`)
-    ON DELETE CASCADE ON UPDATE CASCADE
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_chitietdh_sanpham`
+    FOREIGN KEY (`idsp`) REFERENCES `SanPham` (`idsp`)
+    ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ============================================================

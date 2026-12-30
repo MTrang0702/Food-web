@@ -144,7 +144,7 @@ mysql -u root -p < Food_Be/database_full_export.sql
 | **Dashboard** | Thống kê: tổng sản phẩm, khách hàng, đơn hàng, doanh thu; đơn theo trạng thái; đơn gần đây |
 | **Quản lý sản phẩm** | Thêm / sửa / xóa sản phẩm (kèm upload ảnh) — *xem [HUONG_DAN_THEM_SAN_PHAM.md](HUONG_DAN_THEM_SAN_PHAM.md)* |
 | **Quản lý danh mục** | Thêm / sửa / xóa loại sản phẩm |
-| **Quản lý đơn hàng** | Xem tất cả đơn; đổi trạng thái (Chờ xác nhận → Đã xác nhận → Đang giao → Đã giao). Khi "Đang giao" sẽ tự trừ tồn kho |
+| **Quản lý đơn hàng** | Xem tất cả đơn; đổi trạng thái (Chờ xác nhận → Đang xử lý → Đang giao; khách xác nhận Đã giao). Khi "Đang giao" sẽ trừ tồn kho, thiếu hàng thì báo lỗi |
 | **Quản lý tài khoản** | Thêm / sửa / xóa người dùng |
 | **Quản lý tin tức** | Thêm / sửa / xóa bài viết (kèm ảnh) |
 
@@ -152,7 +152,7 @@ mysql -u root -p < Food_Be/database_full_export.sql
 
 ## 7. Phân quyền & bảo mật
 
-- **JWT**: đăng nhập trả về token (hiệu lực **1 giờ**), lưu ở `localStorage`. Axios tự gắn `Authorization: Bearer <token>` vào mọi request.
+- **JWT**: đăng nhập trả về token (hiệu lực **7 ngày**; giao diện tự đăng xuất sau 1 giờ không thao tác), lưu ở `localStorage`. Axios tự gắn `Authorization: Bearer <token>` vào mọi request.
 - **Middleware** (`api/middleware/auth.js`):
   - `requireAuth` — yêu cầu đã đăng nhập (đặt/đơn hàng, yêu thích, bình luận, hồ sơ)
   - `requireAdmin` — yêu cầu vai trò Admin (toàn bộ CRUD quản trị)

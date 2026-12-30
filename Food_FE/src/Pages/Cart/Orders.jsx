@@ -1,7 +1,8 @@
 import { productImageUrl } from "../../Components/Common/imageUrl";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import axiosInstance from "../../api/axiosConfig";
 import { formatCurrencyVND } from "../../Components/Common/finance";
+import FieldError from "../../Components/Common/FieldError";
 
 // ============================================================================
 // Orders.jsx — TRANG THEO DÕI ĐƠN HÀNG CỦA KHÁCH
@@ -19,9 +20,8 @@ import { formatCurrencyVND } from "../../Components/Common/finance";
 //   => Vòng đời đơn hàng được CHIA ĐÔI trách nhiệm giữa khách và quản trị viên.
 //
 // ⚠️ BA ĐIỂM CẦN LƯU Ý:
-//   (a) Gọi /order/${nameuser} — định danh bằng TÊN từ localStorage.
-//       Sửa localStorage.Name thành tên người khác là xem được đơn của họ
-//       (xem cảnh báo trong router.js và ProductController.getOrder).
+//   (a) Gọi /order/${nameuser} nhưng server bỏ qua tên, luôn trả đơn của người
+//       đang đăng nhập theo token.
 //   (b) Cập nhật LẠC QUAN: setOrders ngay sau khi API thành công, không gọi
 //       lại danh sách. Nếu server ghi lỗi thì giao diện hiển thị sai.
 //   (c) Route /Orders không bọc RequireAuth -> vào khi chưa đăng nhập sẽ nhận
@@ -35,22 +35,25 @@ const Orders = () => {
   // Dùng object thay vì mảng để tra cứu O(1) theo id và mở nhiều đơn cùng lúc.
   const [openDetails, setOpenDetails] = useState({});
 
-  useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const response = await axiosInstance.get(`/order/${nameuser}`);
-        setOrders(response.data);
-      } catch (error) {
-        console.error("Error fetching orders:", error);
-      }
-    };
+  const [updateError, setUpdateError] = useState(""); // lý do server từ chối thao tác
 
-    fetchOrders();
+  const fetchOrders = useCallback(async () => {
+    try {
+      const response = await axiosInstance.get(`/order/${nameuser}`);
+      setOrders(response.data);
+    } catch (error) {
+      console.error("Error fetching orders:", error);
+    }
   }, [nameuser]);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
 
   // Đổi trạng thái đơn — dùng chung cho cả nút [Huỷ đơn] và [Đã nhận hàng].
   // Gọi ĐÚNG endpoint mà Admin cũng dùng: PUT /order/:iddonhang
   const updateOrderStatus = async (id, newStatus) => {
+    setUpdateError("");
     try {
       await axiosInstance.put(`/order/${id}`, {
         trangthai: newStatus,
@@ -65,6 +68,10 @@ const Orders = () => {
       );
     } catch (error) {
       console.error("Error updating order status:", error);
+      setUpdateError(
+        error.response?.data?.error || "Không cập nhật được đơn hàng."
+      );
+      fetchOrders(); // đơn có thể đã đổi trạng thái ở nơi khác -> tải lại
     }
   };
 
@@ -78,6 +85,7 @@ const Orders = () => {
   return (
     <div className="max-w-4xl mx-auto py-6">
       <h1 className="text-3xl font-bold text-center mb-8 uppercase">Orders</h1>
+      <FieldError message={updateError} />
 
       {/* ⭐ Vẽ 5 KHỐI trạng thái. Chuỗi trạng thái phải khớp CHÍNH XÁC (kể cả
           dấu tiếng Việt) với giá trị lưu trong cột `trangthai` của bảng DonHang,

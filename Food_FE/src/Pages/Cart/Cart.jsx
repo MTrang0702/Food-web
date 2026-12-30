@@ -77,29 +77,6 @@ const CartPage = () => {
   const giam = voucher ? voucher.giam : 0;
   const thanhtien = Math.max(0, tongtien - giam);
 
-  // ⭐ GỘP TÙY CHỌN VÀO TÊN SẢN PHẨM TRƯỚC KHI GỬI LÊN SERVER
-  //   "Trà Sữa Matcha" + size L + 2 topping
-  //     →  "Trà Sữa Matcha (Size L, Kem cheese, Trân châu đường đen)"
-  //
-  //   LÝ DO: bảng DonHangChiTiet chỉ có 1 cột `tensanpham`, KHÔNG có cột riêng
-  //   cho size/topping/ghi chú. Đây là cách "nhét" thông tin biến thể vào đơn
-  //   hàng mà không phải sửa cấu trúc CSDL.
-  //
-  // ⚠️ ĐÂY CHÍNH LÀ NGUYÊN NHÂN GỐC CỦA LỖI KHÔNG TRỪ ĐƯỢC KHO!
-  //   Backend (ProductController.updateOrderbyId) trừ kho bằng:
-  //       UPDATE SanPham SET soluong = soluong - ? WHERE tensp = ?
-  //   Mà tên trong đơn đã bị nối thêm "(Size L, ...)" nên KHÔNG khớp dòng nào
-  //   trong bảng SanPham → kho không bị trừ, nhưng API vẫn báo thành công.
-  //   HƯỚNG SỬA ĐÚNG: thêm cột `idsp` (và các cột size/topping/ghichu) vào
-  //   DonHangChiTiet, rồi trừ kho theo idsp.
-  // Tên hiển thị kèm tùy chọn để lưu vào đơn hàng
-  const itemDisplayName = (item) => {
-    const opts = [];
-    if (item.size) opts.push(`Size ${item.size}`);
-    if (item.toppings && item.toppings.length) opts.push(...item.toppings);
-    return opts.length ? `${item.tensp} (${opts.join(", ")})` : item.tensp;
-  };
-
   // ==========================================================================
   // ② ÁP MÃ GIẢM GIÁ — gọi POST /voucher/validate
   // --------------------------------------------------------------------------
@@ -108,10 +85,8 @@ const CartPage = () => {
   // Reset cả `voucher` lẫn `voucherError` ở đầu hàm để lần áp mã sau không bị
   // dính kết quả/lỗi của lần trước.
   //
-  // ⚠️ Voucher chỉ được lưu trong state của trang này. Khi bấm đặt hàng, FE gửi
-  //    `tongtien: thanhtien` (số đã trừ) mà KHÔNG gửi mã voucher.
-  //    => Server không xác thực lại, chỉ tin con số nhận được.
-  //    Đây là lỗ hổng thao túng giá đã ghi chú ở ProductController.postOrder.
+  // ⚠️ Server tự tính tổng tiền và CHƯA trừ voucher. Trước khi bật lại
+  //    SHOW_VOUCHER phải gửi mã lên và tính giảm giá trong ProductController.postOrder.
   // ==========================================================================
   const applyVoucher = async () => {
     setVoucherError("");
@@ -184,14 +159,16 @@ const CartPage = () => {
 
     // --- Đóng gói dữ liệu gửi lên server ---
     const data = {
-      // Biến đổi từng dòng giỏ: gộp size/topping/ghi chú vào trường `tensp`
-      // (xem giải thích chi tiết ở hàm itemDisplayName phía trên)
-      cart: cart.map((item) => ({
-        ...item,
-        tensp: itemDisplayName(item) + (item.note ? ` — Ghi chú: ${item.note}` : ""),
+      // Server tự lấy tên và giá từ database. `giaban` chỉ gửi để đối chiếu:
+      // khác giá cửa hàng thì server từ chối (409) và báo tên món bị lệch.
+      cart: cart.map(({ idsp, size, toppings, note, quantity, giaban }) => ({
+        idsp,
+        size,
+        toppings,
+        note,
+        quantity,
+        giaban,
       })),
-      solongsanpham,
-      tongtien: thanhtien, // ⚠️ server tin luôn, không tính lại
       diachinhan: formData.diachinhan.trim(),
       tennguoinhan: formData.tennguoinhan.trim(),
       sdtnguoinhan: formData.sdtnguoinhan.trim(),

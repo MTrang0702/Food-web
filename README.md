@@ -10,3 +10,9 @@
 - **Chống spam đặt hàng** (kiểm tra ở backend, `ProductController.postOrder`):
   - Hai lần đặt hàng của một tài khoản phải cách nhau ít nhất 60 giây (`ORDER_COOLDOWN_SECONDS`).
   - Mỗi tài khoản có tối đa 3 đơn "Chờ xác nhận" cùng lúc (`MAX_PENDING_ORDERS`).
+- **Trừ kho:** `DonHangChiTiet` có thêm cột `idsp`, kho được trừ theo mã món khi đơn chuyển "Đang giao". Database cũ tự thêm cột khi khởi động backend, không cần chạy SQL.
+- **Giá đơn hàng:** server tự tính lại từ bảng `SanPham` và `Food_Be/api/menuOptions.js`. Đổi giá size/topping thì sửa cả file này và `ProductDetail.jsx`.
+- **Đăng ký:** tài khoản tự đăng ký luôn là Customer.
+- **Trạng thái đơn:** khách chỉ sửa được đơn của mình, và chỉ được đi đúng bước kế tiếp.
+
+Tài liệu ôn phản biện: mở `CAM_NANG_PHAN_BIEN.html` bằng trình duyệt.

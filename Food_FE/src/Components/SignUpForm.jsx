@@ -26,9 +26,7 @@ import {
 //    xuống cả 2 component con để chúng gọi ngược lên đổi form. Đây là mẫu
 //    "lifting state up" — nâng state lên component cha chung.
 //
-// ⚠️ role: "Customer" được gửi từ CLIENT. Backend nhận nguyên xi, nên gọi API
-//    trực tiếp với role:"Admin" là tự tạo được tài khoản quản trị
-//    (xem cảnh báo trong ProductController.register).
+// Vai trò không gửi từ đây: server luôn đặt tài khoản tự đăng ký là "Customer".
 // ============================================================================
 
 const SignUpForm = ({ setIsLogin }) => {
@@ -57,7 +55,6 @@ const SignUpForm = ({ setIsLogin }) => {
         ten: registerName.trim(),
         email: registerEmail.trim(),
         password: registerPassword.trim(),
-        role: "Customer",
       });
 
       console.log("Đăng ký thành công:", response.data);

@@ -170,9 +170,8 @@ module.exports = function (app) {
   app.route("/order").post(requireAuth, ProductsController.postOrder);
 
   // User hủy đơn / Admin đổi trạng thái — cần đăng nhập
-  // ⚠️ ĐIỂM YẾU ĐÁNG LƯU Ý: chỉ requireAuth, KHÔNG kiểm tra đơn có phải của
-  //    người đang đăng nhập không, cũng không kiểm tra chuyển trạng thái hợp lệ.
-  //    => Một Customer bất kỳ có thể PUT /order/5 để tự đổi đơn người khác sang "Đã giao".
+  // Quyền sở hữu đơn (403) và bước chuyển hợp lệ (409) được kiểm tra trong
+  // updateOrderbyId, vì phải đọc đơn từ database mới biết.
   app
     .route("/order/:iddonhang")
     .put(requireAuth, ProductsController.updateOrderbyId);

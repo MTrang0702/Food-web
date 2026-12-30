@@ -19,6 +19,7 @@ const { request } = require("http");
 const { response } = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { SIZE_PRICES, TOPPING_PRICES } = require("../menuOptions");
 const { resolve } = require("path");
 const { rejects } = require("assert");
 
@@ -47,6 +48,119 @@ const PENDING_STATUS = "Chờ xác nhận";
 // Tài khoản đang có một request đặt hàng chưa xử lý xong. Chặn trường hợp gửi
 // nhiều request CÙNG LÚC: tất cả đều đọc DB trước khi đơn đầu tiên được ghi.
 const orderingUsers = new Set();
+
+// Lỗi nghiệp vụ có mã HTTP riêng; ném trong transaction để vừa rollback vừa
+// báo đúng lý do cho người dùng.
+class OrderError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const sendOrderError = (res, error, fallback) => {
+  if (error instanceof OrderError) {
+    return res.status(error.status).json({ error: error.message });
+  }
+  console.error(fallback, error);
+  return res.status(500).json({ error: fallback });
+};
+
+// --- AI ĐƯỢC CHUYỂN ĐƠN TỪ TRẠNG THÁI NÀO SANG TRẠNG THÁI NÀO --------------
+// Không có trong bảng này = không được phép (nhảy cóc, đi lùi, bấm 2 lần...).
+const ADMIN_TRANSITIONS = {
+  "Chờ xác nhận": "Đang xử lý",
+  "Đang xử lý": "Đang giao",
+};
+const CUSTOMER_TRANSITIONS = {
+  "Chờ xác nhận": "Đã hủy",
+  "Đang giao": "Đã giao",
+};
+
+// Cộng số lượng theo mã món: 2 ly size S + 3 ly size L của cùng món = 5.
+const sumQuantityByProduct = (lines) => {
+  const totals = new Map();
+  for (const { idsp, quantity } of lines) {
+    totals.set(idsp, (totals.get(idsp) || 0) + quantity);
+  }
+  return totals;
+};
+
+// ⭐ Dựng lại các dòng của đơn từ database. Chỉ nhận từ client: mã món, size,
+// topping, ghi chú, số lượng. Tên, ảnh và GIÁ đều lấy ở server.
+const buildOrderLines = async (cart) => {
+  for (const item of cart) {
+    const toppings = item?.toppings ?? [];
+    const valid =
+      Number.isInteger(item?.idsp) &&
+      Number.isInteger(item.quantity) &&
+      item.quantity > 0 &&
+      (!item.size || SIZE_PRICES.has(item.size)) &&
+      Array.isArray(toppings) &&
+      new Set(toppings).size === toppings.length &&
+      toppings.every((name) => TOPPING_PRICES.has(name));
+    if (!valid) throw new OrderError(400, "Giỏ hàng có món không hợp lệ.");
+  }
+
+  const [products] = await db
+    .promise()
+    .query(
+      "SELECT idsp, tensp, hinhanh, giaban, soluong FROM SanPham WHERE idsp IN (?)",
+      [cart.map((item) => item.idsp)]
+    );
+  const productById = new Map(products.map((p) => [p.idsp, p]));
+
+  const lines = cart.map((item) => {
+    const product = productById.get(item.idsp);
+    if (!product) {
+      throw new OrderError(
+        409,
+        "Giỏ hàng có món không còn bán, vui lòng xóa món đó rồi đặt lại."
+      );
+    }
+    const toppings = item.toppings ?? [];
+    const price =
+      Number(product.giaban) +
+      (SIZE_PRICES.get(item.size) || 0) +
+      toppings.reduce((sum, name) => sum + TOPPING_PRICES.get(name), 0);
+
+    // Giá khách nhìn thấy khác giá thật (bị sửa, hoặc cửa hàng vừa đổi giá):
+    // từ chối thay vì âm thầm thu số tiền khác.
+    if (Number(item.giaban) !== price) {
+      throw new OrderError(
+        409,
+        `Giá của "${product.tensp}" không khớp với cửa hàng. Vui lòng xóa món này khỏi giỏ rồi thêm lại.`
+      );
+    }
+
+    // Tên lưu trong đơn: "Trà Sữa Matcha (Size L, Kem cheese) — Ghi chú: ít đá"
+    const options = [item.size && `Size ${item.size}`, ...toppings].filter(Boolean);
+    const note = String(item.note || "").trim();
+    const name =
+      product.tensp +
+      (options.length ? ` (${options.join(", ")})` : "") +
+      (note ? ` — Ghi chú: ${note}` : "");
+
+    return {
+      idsp: product.idsp,
+      hinhanh: product.hinhanh,
+      tensanpham: [...name].slice(0, 200).join(""), // cột tensanpham dài tối đa 200
+      price,
+      quantity: item.quantity,
+    };
+  });
+
+  for (const [idsp, quantity] of sumQuantityByProduct(lines)) {
+    const { tensp, soluong } = productById.get(idsp);
+    if (quantity > soluong) {
+      throw new OrderError(
+        409,
+        `"${tensp}" chỉ còn ${Math.max(0, soluong)} phần, không đủ cho đơn của bạn.`
+      );
+    }
+  }
+  return lines;
+};
 
 module.exports = {
   // ==========================================================================
@@ -116,14 +230,13 @@ module.exports = {
   // LUỒNG: kiểm tra rỗng -> kiểm tra quy tắc mật khẩu -> kiểm tra email trùng
   //        -> bcrypt.hash (10 vòng salt) -> INSERT vào bảng User
   //
-  // ⚠️ ĐIỂM CẦN LƯU Ý: `role` được lấy TỪ req.body do client gửi lên.
-  //    SignUpForm.jsx luôn gửi "Customer", nhưng nếu ai đó gọi thẳng API với
-  //    role:"Admin" thì sẽ tự tạo được tài khoản quản trị.
-  //    Cách sửa: bỏ role khỏi req.body, ép cứng "Customer" ở server.
+  // ⭐ Đây là API công khai nên KHÔNG đọc `role` từ req.body: tài khoản tự đăng
+  //    ký luôn là "Customer", dù client có gửi role:"Admin".
+  //    Muốn tạo Admin thì dùng POST /users (chỉ Admin gọi được).
   // ==========================================================================
   // Register endpoint
   register: (req, res) => {
-    const { email, password, ten, role } = req.body;
+    const { email, password, ten } = req.body;
 
     if (!email || !password || !ten) {
       return res.status(400).send("Email, password, and name are required.");
@@ -161,7 +274,7 @@ module.exports = {
           // Insert new user into database
           db.query(
             "INSERT INTO User (email, password, ten,role) VALUES (?, ?, ?, ?)",
-            [email, hashedPassword, ten, role],
+            [email, hashedPassword, ten, "Customer"],
             (err, results) => {
               if (err) {
                 console.error("Error inserting user:", err);
@@ -475,35 +588,28 @@ module.exports = {
   //   Cart.jsx (FE)                          postOrder (BE)
   //   ─────────────                          ──────────────
   //   gom cart từ CartContext         →      ① validate thông tin nhận hàng
-  //   tính tongtien                   →      ② kiểm tra quy tắc chống spam (429)
-  //   nhập địa chỉ/tên/SĐT người nhận →      ③ INSERT DonHang (1 dòng)
-  //   POST /order                     →      ④ INSERT DonHangChiTiet (N dòng)
+  //   nhập địa chỉ/tên/SĐT người nhận →      ② kiểm tra quy tắc chống spam (429)
+  //                                          ③ tính lại giá, kiểm tra kho (409)
+  //   POST /order                     →      ④ INSERT DonHang + DonHangChiTiet
   //   clearCart() + chuyển /Orders    ←      ⑤ trả 200
   //
   // TẠI SAO TÁCH 2 BẢNG (DonHang / DonHangChiTiet)?
   //   Quan hệ 1–N: 1 đơn có nhiều dòng sản phẩm. Chi tiết đơn LƯU BẢN SAO
-  //   tensanpham/price/hinhanh tại thời điểm mua (snapshot), KHÔNG lưu idsp.
-  //   Nhờ vậy sau này Admin đổi giá hay xóa món thì hóa đơn cũ vẫn đúng lịch sử.
+  //   tensanpham/price/hinhanh tại thời điểm mua (snapshot) để sau này Admin đổi
+  //   giá hay xóa món thì hóa đơn cũ vẫn đúng. Cột idsp lưu kèm để trừ kho.
   //
-  // ⚠️ BA ĐIỂM YẾU CẦN NÊU KHI BÁO CÁO:
-  //   (a) KHÔNG có TRANSACTION. Nếu INSERT DonHang xong mà chi tiết lỗi giữa
-  //       chừng -> tồn tại đơn hàng RỖNG trong DB, không thể rollback.
-  //       Sửa: db.beginTransaction() ... commit() / rollback().
-  //   (b) `tongtien` do CLIENT gửi lên và server tin tuyệt đối. Người dùng có
-  //       thể sửa request để đặt đơn 1.000.000đ với giá 1.000đ.
-  //       Sửa: server tự truy vấn giá từ bảng SanPham rồi tính lại tổng.
-  //   (c) KHÔNG kiểm tra tồn kho lúc đặt (chỉ kiểm ở CartContext phía FE) và
-  //       kho chỉ bị trừ khi Admin chuyển sang "Đang giao" (xem hàm bên dưới).
+  // ⭐ KHÔNG TIN TIỀN DO CLIENT GỬI: server tự lấy giá trong bảng SanPham, cộng
+  //   phụ phí size/topping (menuOptions.js) rồi tính tổng. Lệch giá -> 409.
+  //
+  // ⭐ TRANSACTION: đơn và chi tiết được ghi cùng nhau. Lỗi giữa chừng thì
+  //   rollback, không để lại đơn thiếu món.
+  //
+  // ⚠️ Kho được KIỂM TRA lúc đặt nhưng chỉ TRỪ khi Admin chuyển "Đang giao".
+  // ⚠️ Khung voucher đang ẩn nên server chưa trừ giảm giá. Khi bật lại
+  //    SHOW_VOUCHER ở Cart.jsx thì phải gửi mã lên và tính giảm giá tại đây.
   // ==========================================================================
   postOrder: async (req, res) => {
-    const {
-      cart,
-      solongsanpham,
-      tongtien,
-      diachinhan,
-      tennguoinhan,
-      sdtnguoinhan,
-    } = req.body;
+    const { cart, diachinhan, tennguoinhan, sdtnguoinhan } = req.body;
     // Lấy từ token, KHÔNG lấy tên do client gửi: nếu không, chỉ cần đổi tên
     // trong request là né được quy tắc chống spam.
     const { idnguoidung } = req.user;
@@ -532,49 +638,47 @@ module.exports = {
       });
     }
     orderingUsers.add(idnguoidung);
-    // "close" luôn được phát dù thành công, lỗi hay client ngắt kết nối
-    res.on("close", () => orderingUsers.delete(idnguoidung));
 
-    // Tính thời gian bằng đồng hồ của MySQL để không lệch múi giờ với Node.
-    // LEFT JOIN để phân biệt "chưa có đơn nào" với "tài khoản không còn tồn tại".
-    db.execute(
-      `SELECT u.idnguoidung,
-              COALESCE(SUM(dh.trangthai = ?), 0) AS sodoncho,
-              TIMESTAMPDIFF(SECOND, MAX(dh.created_at), NOW()) AS sogiay
-       FROM User u
-       LEFT JOIN DonHang dh ON dh.idnguoidung = u.idnguoidung
-       WHERE u.idnguoidung = ?
-       GROUP BY u.idnguoidung`,
-      [PENDING_STATUS, idnguoidung],
-      (err, rows) => {
-        if (err) {
-          console.error("Error checking order limits:", err);
-          return res
-            .status(500)
-            .json({ error: "Đã xảy ra lỗi khi kiểm tra đơn hàng" });
-        }
+    try {
+      // Tính thời gian bằng đồng hồ của MySQL để không lệch múi giờ với Node.
+      // LEFT JOIN để phân biệt "chưa có đơn nào" với "tài khoản không còn tồn tại".
+      const [rows] = await db.promise().execute(
+        `SELECT u.idnguoidung,
+                COALESCE(SUM(dh.trangthai = ?), 0) AS sodoncho,
+                TIMESTAMPDIFF(SECOND, MAX(dh.created_at), NOW()) AS sogiay
+         FROM User u
+         LEFT JOIN DonHang dh ON dh.idnguoidung = u.idnguoidung
+         WHERE u.idnguoidung = ?
+         GROUP BY u.idnguoidung`,
+        [PENDING_STATUS, idnguoidung]
+      );
+      if (rows.length === 0) {
+        throw new OrderError(404, "Không tìm thấy người dùng");
+      }
 
-        if (rows.length === 0) {
-          return res.status(404).json({ error: "Không tìm thấy người dùng" });
-        }
+      const { sodoncho, sogiay } = rows[0];
+      if (Number(sodoncho) >= MAX_PENDING_ORDERS) {
+        throw new OrderError(
+          429,
+          `Bạn đang có ${sodoncho} đơn chờ xác nhận (tối đa ${MAX_PENDING_ORDERS}). Vui lòng đợi cửa hàng xác nhận hoặc hủy bớt đơn trước khi đặt thêm.`
+        );
+      }
+      if (sogiay !== null && sogiay < ORDER_COOLDOWN_SECONDS) {
+        throw new OrderError(
+          429,
+          `Bạn vừa đặt hàng, vui lòng đợi ${
+            ORDER_COOLDOWN_SECONDS - sogiay
+          } giây nữa rồi đặt tiếp.`
+        );
+      }
 
-        const { sodoncho, sogiay } = rows[0];
-        if (Number(sodoncho) >= MAX_PENDING_ORDERS) {
-          return res.status(429).json({
-            error: `Bạn đang có ${sodoncho} đơn chờ xác nhận (tối đa ${MAX_PENDING_ORDERS}). Vui lòng đợi cửa hàng xác nhận hoặc hủy bớt đơn trước khi đặt thêm.`,
-          });
-        }
-        if (sogiay !== null && sogiay < ORDER_COOLDOWN_SECONDS) {
-          return res.status(429).json({
-            error: `Bạn vừa đặt hàng, vui lòng đợi ${
-              ORDER_COOLDOWN_SECONDS - sogiay
-            } giây nữa rồi đặt tiếp.`,
-          });
-        }
+      const lines = await buildOrderLines(cart);
+      const solongsanpham = lines.reduce((sum, l) => sum + l.quantity, 0);
+      const tongtien = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
 
-        // Thêm đơn hàng vào bảng DonHang
-        db.execute(
-          "INSERT INTO DonHang (idnguoidung, solongsanpham, tongtien, trangthai,diachinhan,tennguoinhan,sdtnguoinhan) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      await db.withTransaction(async (conn) => {
+        const [order] = await conn.execute(
+          "INSERT INTO DonHang (idnguoidung, solongsanpham, tongtien, trangthai, diachinhan, tennguoinhan, sdtnguoinhan) VALUES (?, ?, ?, ?, ?, ?, ?)",
           [
             idnguoidung,
             solongsanpham,
@@ -583,64 +687,29 @@ module.exports = {
             diachinhan,
             tennguoinhan,
             sdtnguoinhan,
-          ],
-          (err, insertDonHang) => {
-            if (err) {
-              console.error("Error inserting order:", err);
-              return res
-                .status(500)
-                .json({ error: "Đã xảy ra lỗi khi thêm đơn hàng" });
-            }
-
-            const iddonhang = insertDonHang.insertId;
-
-            // BƯỚC ④: ghi N dòng chi tiết.
-            // Vì db.execute là callback API, phải tự bọc từng lệnh vào Promise
-            // rồi Promise.all(...) để đợi TẤT CẢ hoàn tất mới trả response.
-            // Nếu không đợi, response có thể trả về trước khi ghi xong dữ liệu.
-            // Lưu ý ánh xạ tên cột khác nhau giữa FE và DB:
-            //   item.tensp  -> cột tensanpham
-            //   item.giaban -> cột price      (đã gồm phụ phí size + topping)
-            // Thêm chi tiết đơn hàng vào bảng DonHangChiTiet
-            const promises = cart.map((item) => {
-              return new Promise((resolve, reject) => {
-                db.execute(
-                  "INSERT INTO DonHangChiTiet (iddonhang, hinhanh, tensanpham, price, Quantity) VALUES (?, ?, ?, ?, ?)",
-                  [
-                    iddonhang,
-                    item.hinhanh,
-                    item.tensp,
-                    item.giaban,
-                    item.quantity,
-                  ],
-                  (err, result) => {
-                    if (err) {
-                      console.error("Error inserting order detail:", err);
-                      reject(err);
-                    } else {
-                      resolve(result);
-                    }
-                  }
-                );
-              });
-            });
-
-            Promise.all(promises)
-              .then(() => {
-                res
-                  .status(200)
-                  .json({ message: "Đã thêm đơn hàng thành công" });
-              })
-              .catch((error) => {
-                console.error("Error inserting order details:", error);
-                res
-                  .status(500)
-                  .json({ error: "Đã xảy ra lỗi khi thêm chi tiết đơn hàng" });
-              });
-          }
+          ]
         );
-      }
-    );
+        for (const line of lines) {
+          await conn.execute(
+            "INSERT INTO DonHangChiTiet (iddonhang, idsp, hinhanh, tensanpham, price, Quantity) VALUES (?, ?, ?, ?, ?, ?)",
+            [
+              order.insertId,
+              line.idsp,
+              line.hinhanh,
+              line.tensanpham,
+              line.price,
+              line.quantity,
+            ]
+          );
+        }
+      });
+
+      res.status(200).json({ message: "Đã thêm đơn hàng thành công" });
+    } catch (error) {
+      sendOrderError(res, error, "Đã xảy ra lỗi khi thêm đơn hàng");
+    } finally {
+      orderingUsers.delete(idnguoidung);
+    }
   },
   // ==========================================================================
   // [C3] ⭐ ĐỔI TRẠNG THÁI ĐƠN + TRỪ KHO — PUT /order/:iddonhang  (requireAuth)
@@ -656,95 +725,81 @@ module.exports = {
   //        └──Khách hủy──> Đã hủy                        │
   //                                              ★ TRỪ KHO TẠI ĐÂY
   //
-  // ⭐ LOGIC TRỪ KHO (phần quan trọng nhất của hàm này):
-  //   CHỈ khi trangthai === "Đang giao" mới chạy nhánh phụ:
-  //     1. Đọc DonHangChiTiet của đơn
-  //     2. Với mỗi dòng: UPDATE SanPham SET soluong = soluong - Quantity
-  //   Chọn mốc "Đang giao" nghĩa là hàng chỉ bị trừ khi thực sự xuất kho,
-  //   khách hủy ở bước trước thì kho không đổi -> không phải hoàn ngược.
+  // BA LỚP KIỂM TRA:
+  //   ① Đơn có tồn tại không?                         -> 404
+  //   ② Khách chỉ được đụng vào đơn CỦA MÌNH          -> 403
+  //   ③ Bước chuyển có trong bảng cho phép ở đầu file -> 409
   //
-  // ⚠️ BỐN VẤN ĐỀ CỦA HÀM NÀY (rất nên nêu trong phần "hạn chế & hướng phát triển"):
-  //   (a) Trừ kho theo `tensp` chứ không theo `idsp`. Mà tên lưu trong chi tiết
-  //       đơn đã bị Cart.jsx nối thêm "(Size L, Kem cheese) — Ghi chú: ..."
-  //       => WHERE tensp = ? KHÔNG khớp dòng nào, kho KHÔNG bị trừ, mà vẫn báo
-  //       "Cập nhật thành công" vì UPDATE 0 dòng không phải lỗi SQL.
-  //   (b) Không có transaction: nửa chừng lỗi -> kho trừ dở dang.
-  //   (c) Không chặn trạng thái nhảy cóc, không kiểm tra người gọi có sở hữu đơn.
-  //       Bấm 2 lần "Đang giao" là trừ kho 2 lần.
-  //   (d) soluong có thể xuống ÂM vì không kiểm tra tồn trước khi trừ.
+  // ⭐ TRỪ KHO: theo idsp, chỉ ở mốc "Đang giao" (hàng thực sự xuất kho). Khách
+  //   hủy ở bước trước thì kho không đổi nên không phải hoàn lại.
+  //   - `AND soluong >= ?` : không đủ hàng thì UPDATE 0 dòng -> báo lỗi, rollback.
+  //   - `FOR UPDATE`       : khóa dòng đơn. Bấm "Giao hàng" 2 lần thì lần sau phải
+  //     chờ và thấy trạng thái đã đổi -> 409, kho không bị trừ 2 lần.
   // ==========================================================================
-  updateOrderbyId: (req, res) => {
-    const iddonhang = req.params.iddonhang;
+  updateOrderbyId: async (req, res) => {
+    const { iddonhang } = req.params;
     const { trangthai } = req.body;
+    const { idnguoidung, role } = req.user;
+    const isAdmin = role === "Admin";
 
-    db.execute(
-      "UPDATE DonHang SET trangthai = ? WHERE iddonhang = ?",
-      [trangthai, iddonhang],
-      (err, result) => {
-        if (err) {
-          console.error("Error updating order:", err);
-          return res
-            .status(500)
-            .json({ error: "Đã xảy ra lỗi khi cập nhật đơn hàng" });
+    try {
+      await db.withTransaction(async (conn) => {
+        const [[order]] = await conn.execute(
+          "SELECT idnguoidung, trangthai FROM DonHang WHERE iddonhang = ? FOR UPDATE",
+          [iddonhang]
+        );
+        if (!order) throw new OrderError(404, "Không tìm thấy đơn hàng.");
+
+        const isOwner = order.idnguoidung === idnguoidung;
+        if (!isAdmin && !isOwner) {
+          throw new OrderError(403, "Bạn không có quyền sửa đơn hàng này.");
         }
 
-        // ★ NHÁNH TRỪ KHO: chỉ chạy đúng 1 mốc trạng thái duy nhất
-        if (trangthai === "Đang giao") {
-          db.execute(
-            "SELECT * FROM DonHangChiTiet WHERE iddonhang = ?",
-            [iddonhang],
-            (err, orderDetails) => {
-              if (err) {
-                console.error("Error fetching order details:", err);
-                return res.status(500).json({
-                  error: "Đã xảy ra lỗi khi lấy chi tiết đơn hàng",
-                });
-              }
-
-              // Trừ tồn kho cho từng dòng chi tiết, chạy song song bằng Promise.all
-              // Cập nhật số lượng sản phẩm trong bảng SanPham
-              const promises = orderDetails.map((detail) => {
-                return new Promise((resolve, reject) => {
-                  db.execute(
-                    // ⚠️ Khớp bằng TÊN (tensp) — xem cảnh báo (a) ở đầu hàm.
-                    //    Cách sửa: lưu thêm cột idsp vào DonHangChiTiet rồi
-                    //    UPDATE SanPham SET soluong = soluong - ? WHERE idsp = ?
-                    "UPDATE SanPham SET soluong = soluong - ? WHERE tensp = ?",
-                    [detail.Quantity, detail.tensanpham],
-                    (err, result) => {
-                      if (err) {
-                        console.error(
-                          `Error updating quantity for product ${detail.idsp}:`,
-                          err
-                        );
-                        reject(err);
-                      } else {
-                        resolve(result);
-                      }
-                    }
-                  );
-                });
-              });
-
-              Promise.all(promises)
-                .then(() => {
-                  res
-                    .status(200)
-                    .json({ message: "Cập nhật đơn hàng thành công" });
-                })
-                .catch((error) => {
-                  console.error("Error updating product quantities:", error);
-                  res.status(500).json({
-                    error: "Đã xảy ra lỗi khi cập nhật số lượng sản phẩm",
-                  });
-                });
-            }
+        const allowed =
+          (isAdmin && ADMIN_TRANSITIONS[order.trangthai] === trangthai) ||
+          (isOwner && CUSTOMER_TRANSITIONS[order.trangthai] === trangthai);
+        if (!trangthai || !allowed) {
+          throw new OrderError(
+            409,
+            `Đơn đang ở trạng thái "${order.trangthai}", không thể thực hiện thao tác này.`
           );
-        } else {
-          res.status(200).json({ message: "Cập nhật đơn hàng thành công" });
         }
-      }
-    );
+
+        // ★ NHÁNH TRỪ KHO
+        if (trangthai === "Đang giao") {
+          // idsp = NULL là món đã bị xóa khỏi cửa hàng -> không còn kho để trừ
+          const [details] = await conn.execute(
+            `SELECT idsp, Quantity AS quantity FROM DonHangChiTiet
+             WHERE iddonhang = ? AND idsp IS NOT NULL ORDER BY idsp`,
+            [iddonhang]
+          );
+          for (const [idsp, quantity] of sumQuantityByProduct(details)) {
+            const [updated] = await conn.execute(
+              "UPDATE SanPham SET soluong = soluong - ? WHERE idsp = ? AND soluong >= ?",
+              [quantity, idsp, quantity]
+            );
+            if (updated.affectedRows === 0) {
+              const [[product]] = await conn.execute(
+                "SELECT tensp, soluong FROM SanPham WHERE idsp = ?",
+                [idsp]
+              );
+              throw new OrderError(
+                409,
+                `Không đủ hàng để giao: "${product.tensp}" còn ${product.soluong}, đơn cần ${quantity}.`
+              );
+            }
+          }
+        }
+
+        await conn.execute(
+          "UPDATE DonHang SET trangthai = ? WHERE iddonhang = ?",
+          [trangthai, iddonhang]
+        );
+      });
+      res.status(200).json({ message: "Cập nhật đơn hàng thành công" });
+    } catch (error) {
+      sendOrderError(res, error, "Đã xảy ra lỗi khi cập nhật đơn hàng");
+    }
   },
   // ==========================================================================
   // [X] deleteProduct — HÀM CHẾT (DEAD CODE), KHÔNG ĐƯỢC GỌI Ở ĐÂU

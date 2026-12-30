@@ -316,67 +316,31 @@ nhánh `if (trangthai === "Đang giao")`.
 
 ---
 
-### ❓ Câu 14 ⚠️: Nhưng chạy thử thì kho không bị trừ. Vì sao?
+### ❓ Câu 14 ⭐: Trước đây kho không bị trừ. Em đã tìm ra và sửa thế nào?
 
-> **Đây là lỗi thật, có thể bị phát hiện khi demo. Nên chủ động trình bày.**
+**Nguyên nhân:** Tên lưu trong đơn có kèm tùy chọn, ví dụ "Trà Sữa Matcha (Size L)",
+còn lệnh trừ kho lại tìm món theo đúng tên gốc. UPDATE khớp 0 dòng không phải lỗi
+SQL nên API vẫn báo thành công, lỗi bị che đi.
 
-**Nguyên nhân — chuỗi sự kiện:**
-
-```
-① Cart.jsx  itemDisplayName() nối tùy chọn vào tên sản phẩm:
-     "Trà Sữa Matcha"  →  "Trà Sữa Matcha (Size L, Kem cheese)"
-
-② Tên đã bị đổi này được lưu vào cột DonHangChiTiet.tensanpham
-
-③ Backend trừ kho bằng:
-     UPDATE SanPham SET soluong = soluong - ? WHERE tensp = ?
-                                                     ↑
-     Bảng SanPham chỉ có "Trà Sữa Matcha", KHÔNG có chuỗi kèm ngoặc
-     → khớp 0 dòng → KHÔNG TRỪ KHO
-
-④ Nhưng UPDATE 0 dòng KHÔNG PHẢI LỖI SQL → API vẫn trả "Cập nhật thành công"
-   → lỗi bị che hoàn toàn, không ai biết
-```
-
-**Nguyên nhân gốc:** Bảng `DonHangChiTiet` **thiếu cột `idsp`** — buộc phải khớp
-bằng tên, mà tên lại bị biến đổi.
-
-**Hướng sửa (nên trình bày như phần "hướng phát triển"):**
+**Cách sửa:** Thêm cột `idsp` vào `DonHangChiTiet` và trừ kho theo mã món.
 
 ```sql
-ALTER TABLE DonHangChiTiet ADD COLUMN idsp INT;
-ALTER TABLE DonHangChiTiet ADD COLUMN size VARCHAR(10);
-ALTER TABLE DonHangChiTiet ADD COLUMN topping VARCHAR(255);
-ALTER TABLE DonHangChiTiet ADD COLUMN ghichu TEXT;
+UPDATE SanPham SET soluong = soluong - ? WHERE idsp = ? AND soluong >= ?
 ```
 
-```javascript
-// Rồi trừ kho theo id thay vì tên:
-UPDATE SanPham SET soluong = soluong - ? WHERE idsp = ?
-```
-
-Cách này còn giúp **tách bạch tên món và tùy chọn** khi hiển thị hóa đơn.
+Lệnh chạy trong transaction có `SELECT ... FOR UPDATE` khóa dòng đơn hàng, nên bấm
+"Giao hàng" hai lần cũng chỉ trừ một lần. Database cũ chưa có cột `idsp` thì
+`Database.js` tự thêm khi khởi động server.
 
 ---
 
 ### ❓ Câu 15: Nếu 2 khách cùng mua món cuối cùng thì sao?
 
-**Trả lời thẳng:** Hệ thống hiện **chưa xử lý được tình huống này**.
+**Trả lời:** Cả hai có thể đặt được, vì lúc đặt server chỉ **kiểm tra** kho chứ chưa
+trừ. Nhưng kho **không bao giờ âm**: khi Admin bấm "Giao hàng", đơn thứ hai bị từ
+chối (409) kèm thông báo món nào thiếu, và mọi thay đổi được rollback.
 
-Các thiếu sót:
-- Chưa kiểm tra tồn kho ở server lúc đặt hàng (chỉ kiểm ở `CartContext` phía FE)
-- Chưa có **transaction** và **khóa dòng** (row lock)
-- `soluong` có thể xuống **âm**
-
-**Hướng sửa đúng chuẩn:**
-
-```sql
-START TRANSACTION;
-SELECT soluong FROM SanPham WHERE idsp = ? FOR UPDATE;  -- khóa dòng
--- kiểm tra đủ hàng
-UPDATE SanPham SET soluong = soluong - ? WHERE idsp = ? AND soluong >= ?;
-COMMIT;  -- hoặc ROLLBACK nếu thiếu hàng
-```
+**Hướng phát triển:** giữ hàng ngay lúc đặt và hoàn lại khi khách hủy.
 
 ---
 
@@ -413,9 +377,8 @@ Nếu chỉ lưu idsp: hóa đơn cũ sẽ hiện 55.000đ (SAI LỊCH SỬ)
 **Đây là nguyên tắc chung của mọi hệ thống thương mại điện tử và kế toán:**
 dữ liệu giao dịch phải **bất biến theo thời gian**.
 
-> ⚠️ **Nhưng đánh đổi là:** không trừ kho theo id được (xem [Câu 14](#-câu-14-️-nhưng-chạy-thử-thì-kho-không-bị-trừ-vì-sao)).
-> **Giải pháp đúng là lưu CẢ HAI:** `idsp` (để liên kết nghiệp vụ) **và**
-> `tensanpham`/`price` (để giữ lịch sử).
+> Bảng lưu **CẢ HAI**: `idsp` (để trừ kho) **và** `tensanpham`/`price` (để giữ
+> lịch sử). Xóa món thì `idsp` thành NULL, tên và giá trong đơn cũ vẫn còn.
 
 ---
 
@@ -444,7 +407,7 @@ kể cả khi đang đăng nhập bình thường.
 
 ---
 
-### ❓ Câu 19: Vì sao API `/getProfile` và `/order/:name` định danh bằng TÊN mà không dùng ID trong token?
+### ❓ Câu 19: Vì sao API `/getProfile` định danh bằng TÊN mà không dùng ID trong token?
 
 > **Câu hỏi sắc. Cần nhận diện đây là lỗ hổng thật.**
 
@@ -453,7 +416,7 @@ kể cả khi đang đăng nhập bình thường.
 **Ba vấn đề phát sinh:**
 
 1. **Lỗ hổng truy cập ngang (IDOR)** — đã đăng nhập là truyền tên bất kỳ để xem
-   hồ sơ/đơn hàng của người khác
+   hồ sơ của người khác (riêng đơn hàng đã sửa, lấy theo id trong token)
 2. **Cột `ten` không UNIQUE** — 2 người trùng tên sẽ đọc/ghi đè dữ liệu của nhau
 3. **Thừa 1 truy vấn** — phải `SELECT idnguoidung FROM User WHERE ten = ?` trước
    mọi thao tác, trong khi id đã nằm sẵn trong token
@@ -479,83 +442,48 @@ const { idnguoidung } = req.user;   // lấy từ TOKEN — không thể giả m
 
 ### ❓ Câu 20 ⭐: Nếu em sửa giá trong request đặt hàng thì có mua rẻ được không?
 
-> **Đây là câu hỏi bảo mật nặng ký nhất. Phải trả lời trung thực.**
+**Trả lời: KHÔNG.** Server chỉ nhận mã món, size, topping, số lượng. Trong
+`postOrder`, hàm `buildOrderLines`:
 
-**Trả lời: CÓ.** Server hiện **tin tuyệt đối** con số `tongtien` do client gửi.
+1. Lấy `giaban` từ bảng `SanPham`.
+2. Cộng phụ phí size/topping theo `Food_Be/api/menuOptions.js`.
+3. So với giá client gửi. Lệch thì trả **409** và báo tên món.
+4. Ghi vào `DonHang` tổng tiền do server tự tính; `tongtien` client gửi bị bỏ qua.
 
-```javascript
-// Cart.jsx gửi lên:
-{ tongtien: thanhtien, ... }        // ← số do FE tự tính
+**Voucher** đang ẩn nên server chưa trừ giảm giá. Khi bật lại phải gửi mã lên và
+xác thực trong `postOrder`.
 
-// postOrder nhận và ghi thẳng vào DB:
-"INSERT INTO DonHang (..., tongtien, ...) VALUES (?, ...)", [..., tongtien, ...]
-//                                                                 ↑ KHÔNG kiểm tra lại
-```
-
-Sửa request thành `tongtien: 1000` là đặt được đơn 1 triệu với giá 1 nghìn.
-
-**Voucher cũng vậy:** `/voucher/validate` chỉ **tính toán**, còn khi đặt hàng FE
-gửi số đã trừ mà **không gửi mã voucher** → server không xác thực lại.
-
-**Hướng sửa đúng:**
-
-```javascript
-// Server TỰ TÍNH LẠI, không nhận tongtien từ client:
-// 1. Nhận: cart (chỉ idsp + quantity + size + toppings) và voucherCode
-// 2. SELECT giaban FROM SanPham WHERE idsp IN (...)
-// 3. Cộng phụ phí size/topping theo bảng giá lưu ở SERVER
-// 4. Xác thực lại voucher, tính tiền giảm
-// 5. Ghi vào DonHang con số MÌNH TỰ TÍNH
-```
-
-**Nguyên tắc vàng cần phát biểu:**
 > **Không bao giờ tin dữ liệu từ client với những thứ liên quan đến TIỀN và QUYỀN.**
 
 ---
 
-### ❓ Câu 21: Vì sao không dùng transaction khi đặt hàng?
+### ❓ Câu 21: Em dùng transaction ở đâu, vì sao?
 
-**Trả lời:** Đây là hạn chế đã nhận diện. Rủi ro cụ thể:
+**Trả lời:** Ở hai chỗ phải "được hết hoặc không gì cả":
 
-```
-INSERT DonHang thành công       ✓
-INSERT DonHangChiTiet lỗi giữa chừng  ✗
-        ↓
-Tồn tại một ĐƠN HÀNG RỖNG trong CSDL — không thể quay lui
-```
+- **Đặt hàng:** ghi `DonHang` và các dòng `DonHangChiTiet`.
+- **Giao hàng:** trừ kho nhiều món và đổi trạng thái đơn.
 
-**Cách sửa:**
-
-```javascript
-db.beginTransaction((err) => {
-  db.execute("INSERT INTO DonHang ...", (err, result) => {
-    if (err) return db.rollback(...);
-    // ... insert chi tiết ...
-    db.commit((err) => { if (err) return db.rollback(...); });
-  });
-});
-```
-
-**Lý do chưa làm:** `Database.js` dùng `createConnection` + API callback, viết
-transaction sẽ lồng rất sâu. Nâng cấp đúng hướng là chuyển sang
-`mysql2/promise` + `createPool` rồi dùng `async/await`.
+Cả hai đi qua `db.withTransaction(...)` trong `Database.js`: xong thì COMMIT, lỗi thì
+ROLLBACK. Transaction gắn với từng kết nối nên server dùng `createPool`, mỗi
+transaction mượn một kết nối riêng.
 
 ---
 
 ### ❓ Câu 22: Dự án chịu được bao nhiêu người dùng đồng thời?
 
-**Trả lời trung thực — 4 điểm nghẽn:**
+**Trả lời trung thực — 4 điểm giới hạn:**
 
 | Điểm nghẽn | Vị trí | Hệ quả |
 |---|---|---|
-| **1 kết nối MySQL duy nhất** | `Database.js` dùng `createConnection` | Các request phải xếp hàng; kết nối rớt là phải khởi động lại server |
+| **Tối đa 10 kết nối MySQL** | `Database.js` dùng `createPool` | Quá 10 truy vấn cùng lúc thì phải xếp hàng chờ |
 | **Không phân trang ở API** | `/getProduct`, `/getOrderAdmin` | Trả toàn bộ bảng; 10.000 sản phẩm là nghẽn |
 | **Lọc/phân trang phía client** | `ListProducts`, `AdminProducts` | Tải toàn bộ về trình duyệt rồi mới cắt |
 | **Không cache** | Toàn hệ thống | Mọi request đều xuống tận CSDL |
 
 **Kết luận thành thật:** phù hợp cho **đồ án và quy mô cửa hàng nhỏ** (vài trăm
 sản phẩm, vài chục người dùng đồng thời). Muốn mở rộng cần:
-`createPool` → phân trang server-side → chỉ mục CSDL → Redis cache.
+phân trang server-side → chỉ mục CSDL → Redis cache.
 
 ---
 ---
@@ -629,7 +557,7 @@ sản phẩm, vài chục người dùng đồng thời). Muốn mở rộng c�
 |---|---|
 | **Vai trò** | Tạo kết nối MySQL dùng chung (singleton nhờ cache module của Node) |
 | **Điểm tốt** | Thông tin kết nối lấy từ `.env`, không hard-code; `process.exit(1)` khi lỗi để phát hiện sớm |
-| **Hạn chế 1** | `createConnection` — **chỉ 1 kết nối**. Nên đổi sang `createPool({connectionLimit: 10})` |
+| **Kết nối** | `createPool({connectionLimit: 10})`, có `withTransaction` cho các thao tác phải ghi trọn vẹn |
 | **Hạn chế 2** | API callback → controller phải lồng nhiều tầng. Nên dùng `mysql2/promise` |
 
 ---
@@ -693,7 +621,7 @@ app.use("/assets", express.static(uploadDir));
 | Hàm | Endpoint | Điểm nổi bật |
 |---|---|---|
 | `Login` | POST `/login` | bcrypt.compare + jwt.sign; trả kèm `idnguoidung` |
-| `register` | POST `/register` | Kiểm email trùng → hash 10 vòng → INSERT. ⚠️ nhận `role` từ client |
+| `register` | POST `/register` | Kiểm email trùng → hash 10 vòng → INSERT. Vai trò luôn là `Customer` |
 | `getProduct` | GET `/getProduct` | INNER JOIN Type. ⚠️ sản phẩm `idType=NULL` bị ẩn |
 | `getDetailProduct` | GET `/getDetailProduct` | Chỉ trả mô tả; phần còn lại FE lấy từ router state |
 | `getProfile` | GET `/getProfile` | ✅ Liệt kê cột tường minh (không lộ password). ⚠️ tra theo `ten` |
@@ -752,13 +680,11 @@ SQL LEFT JOIN trả BẢNG PHẲNG (1 đơn 3 món → 3 dòng lặp thông tin 
 
 Điều kiện `if (row.iddonhangchitiet)` bỏ qua dòng NULL do LEFT JOIN sinh ra.
 
-**⚠️ Ba lỗi cần biết trong nhóm CRUD tài khoản:**
+**⚠️ Một lỗi cần biết trong nhóm CRUD tài khoản:**
 
 | # | Lỗi | Hệ quả | Cách sửa |
 |---|---|---|---|
-| a | `getUsers` dùng `SELECT *` | Trả **hash mật khẩu** về trình duyệt | Liệt kê cột, bỏ `password` |
-| b | `updateUsers` **không hash** password | Admin gõ mật khẩu mới → lưu dạng thô → người dùng **không đăng nhập được nữa** | `bcrypt.hash()` trước khi UPDATE |
-| c | `if (err) throw err` trong callback | **Sập cả tiến trình server** | `return res.status(500).json(...)` |
+| a | `if (err) throw err` trong callback | **Sập cả tiến trình server** | `return res.status(500).json(...)` |
 
 **✅ Điểm làm rất tốt — `updateProduct`:**
 
@@ -1091,24 +1017,16 @@ Những sản phẩm ấy BIẾN MẤT khỏi thực đơn khách hàng
 
 | # | Vấn đề | Vị trí | Cách sửa |
 |---|---|---|---|
-| 1 | Server tin `tongtien` từ client → **thao túng giá** | `postOrder` | Server tự truy vấn giá và tính lại |
-| 2 | Định danh bằng `ten` từ client → **xem được dữ liệu người khác** | `getProfile`, `getOrder` | Dùng `req.user.idnguoidung` |
-| 3 | `getUsers` trả **hash mật khẩu** về trình duyệt | `AdminController` | Liệt kê cột, bỏ `password` |
-| 4 | `updateUsers` **không hash** mật khẩu | `AdminController` | `bcrypt.hash()` trước UPDATE |
-| 5 | `register` nhận `role` từ client | `ProductController` | Ép cứng `"Customer"` ở server |
-| 6 | `PUT /order/:id` không kiểm tra quyền sở hữu đơn | `router.js` | Thêm `AND idnguoidung = ?` |
+| 2 | Định danh bằng `ten` từ client → **xem được dữ liệu người khác** | `getProfile`, `updateProfile`, `updatepassword` | Dùng `req.user.idnguoidung` |
 | 7 | `throw err` trong callback → **sập server** | `getUsers`, `updateUsers`, `deleteUsers` | `return res.status(500)...` |
 
 **Nhóm 2 — Nghiệp vụ**
 
 | # | Vấn đề | Cách sửa |
 |---|---|---|
-| 8 | **Trừ kho không hoạt động** (khớp theo tên đã bị đổi) | Thêm cột `idsp` vào `DonHangChiTiet` |
-| 9 | Không có **transaction** khi đặt hàng | `beginTransaction` / `commit` / `rollback` |
 | 10 | Voucher **dùng lại vô hạn lần** | Thêm bảng `VoucherSuDung` |
 | 11 | Sửa tin tức **mất ảnh** | Dựng SQL động như `updateProduct` |
 | 12 | Xóa loại làm sản phẩm **biến mất khỏi thực đơn** | `LEFT JOIN` hoặc chặn xóa |
-| 13 | Không chặn **nhảy cóc trạng thái** đơn hàng | Bảng chuyển trạng thái hợp lệ ở server |
 
 **Nhóm 3 — Chất lượng mã & trải nghiệm**
 
@@ -1122,7 +1040,7 @@ Những sản phẩm ấy BIẾN MẤT khỏi thực đơn khách hàng
 | 19 | Code trùng lặp (validate SĐT viết 2 lần) | Xóa khối thừa |
 | 20 | `console.log` in **mật khẩu thô** | Xóa hết trước khi nộp |
 | 21 | Dùng `alert()` cho mọi thông báo | Thay bằng toast |
-| 22 | 1 kết nối MySQL, không phân trang API | `createPool` + phân trang server-side |
+| 22 | Không phân trang API | Phân trang server-side |
 
 ---
 
@@ -1154,7 +1072,7 @@ cd Food_FE && npm start
 | 4 | Vào chi tiết 1 món **(bấm từ danh sách, ĐỪNG F5)** | ⚠️ F5 sẽ trắng trang |
 | 5 | Chọn size L + 2 topping | Giá cập nhật real-time nhờ `useMemo` |
 | 6 | Thêm vào giỏ, quay lại chọn **cùng món size S** | ⭐ **Giỏ hàng tách thành 2 dòng riêng** — khoe `buildKey` |
-| 7 | Vào giỏ, nhập mã `SWEET10` | Giảm 10%, trần 30.000đ |
+| 7 | Vào giỏ, xem tạm tính | Tổng tiền sẽ được server tính lại khi đặt |
 | 8 | Bấm "Xác nhận đơn hàng" khi **chưa đăng nhập** | ⭐ Chuyển `/Login` rồi **tự quay lại giỏ** |
 | 9 | Đăng nhập → điền SĐT sai `123` | Validate regex chặn ngay |
 | 10 | Sửa SĐT đúng → Đặt hàng | Chuyển sang `/Orders`, đơn ở "Chờ xác nhận" |
@@ -1166,7 +1084,7 @@ cd Food_FE && npm start
 | 1 | `/adminLogin` **(mở tab ẩn danh)** | ⚠️ Tab thường sẽ mất giỏ hàng ở KB1 |
 | 2 | Dashboard | 6 chỉ số từ **1 API duy nhất**, doanh thu chỉ tính đơn "Đã giao" |
 | 3 | Quản lý đơn → tab "Chờ xác nhận" | Thấy đơn vừa đặt; **tên món kèm size/topping** |
-| 4 | Bấm [Xác nhận] → [Giao hàng] | ⭐ Giải thích **mốc trừ kho** (và trung thực về lỗi khớp tên) |
+| 4 | Bấm [Xác nhận] → [Giao hàng] | ⭐ Giải thích **mốc trừ kho**: mở lại sản phẩm để thấy số lượng giảm |
 | 5 | Quản lý sản phẩm → [Sửa] đổi **giá** (không đổi ảnh) | ⭐ **Ảnh vẫn còn** — khoe kỹ thuật SQL động |
 | 6 | Quản lý tài khoản → [Xóa] | Modal xác nhận cho thao tác không hoàn tác |
 
@@ -1190,7 +1108,6 @@ cd Food_FE && npm start
 |---|---|
 | **F5 ở trang chi tiết sản phẩm** | Trắng trang hoàn toàn |
 | **Sửa tin tức** mà không chọn ảnh mới | Mất ảnh cũ |
-| **Sửa mật khẩu** trong form quản lý tài khoản | Người dùng đó không đăng nhập được nữa |
 | **Xóa một loại sản phẩm** | Sản phẩm thuộc loại đó biến mất khỏi thực đơn |
 | **Bấm link "Đăng nhập quản trị viên"** khi đang có giỏ hàng | Mất sạch giỏ hàng |
 | **Dùng chức năng "Thêm vào giỏ" ở trang Yêu thích** | Luôn bị đá về `/Login` (lỗi AuthContext) |
